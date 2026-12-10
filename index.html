@@ -823,6 +823,17 @@ function renderHome(){
     v.addEventListener('loadedmetadata', ()=>{ $('videoCard').hidden = false; });
     v.addEventListener('error', ()=>{ if(v._vert){ pick(false); return; } $('videoCard').hidden = true; });
     pick(PROMO_MQ.matches);
+    // 자동재생(출석체크 파일에서 켬): 소리 없이, 화면에 보일 때만 재생하고 벗어나면 멈춤
+    if(S.promoAuto){
+      v.muted = true; v.loop = true; v.setAttribute('muted', '');
+      const io = new IntersectionObserver(es=>es.forEach(en=>{
+        if(en.isIntersecting && en.intersectionRatio >= .5){ if(v.paused && !v._userPaused) v.play().catch(()=>{}); }
+        else if(!v.paused){ v._auto = true; v.pause(); }
+      }), {threshold:[0, .5]});
+      io.observe(v);
+      v.addEventListener('pause', ()=>{ if(!v._auto && document.visibilityState==='visible') v._userPaused = true; v._auto = false; });
+      v.addEventListener('play', ()=>{ v._userPaused = false; });
+    }
     if(!PROMO_MQ._on){ PROMO_MQ._on = 1; PROMO_MQ.addEventListener('change', e=>{ const x = $('promoVideo'); if(x && x.paused && x._vert !== e.matches){ x.classList.toggle('v', e.matches); x.poster = e.matches ? 'promo_poster_v.jpg' : 'promo_poster.jpg'; x.src = e.matches ? 'promo_v.mp4' : 'promo.mp4'; x._vert = e.matches; } }); }
   }
 }
