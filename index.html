@@ -751,6 +751,7 @@ function renderFab(){
 }
 
 /* ---------- 홈 ---------- */
+const HOME_SECS = ['top','tiles','stats','ranks','rankDesc','video'];   // 홈 구간 기본 순서
 function renderHome(){
   const evs = sortedEvents(), win = missWindow();
   const pis = S.members.map(m=>({m,...expected(m,win)})).filter(x=>x.pi).sort((a,b)=>b.miss-a.miss);
@@ -762,6 +763,7 @@ function renderHome(){
   const rate = heldLast.length ? Math.round(heldLast.reduce((a,e)=>a+S.members.filter(m=>S.att[m.id+'|'+e.id]===1).length,0)/(heldLast.length*N)*100) : 0;
   let h = `<div class="hero"><span class="eyebrow">문파 채널</span><h1>${esc(guildName())}</h1>`;
   h += `<div class="meta">집계 기간 ${(x=>x.length?periodText(x):S.scoreFrom?`${fmtDate(S.scoreFrom)} ~`:'-')(evs.filter(e=>!cutOld(e)))}${UPDATED?` · 마지막 업데이트 ${UPDATED}`:''}</div></div>`;
+  const SEC = {}; let hero = h; h = '';
   const L = channelLinks();
   if(notice() || L.length){
     h += `<div class="top-row${notice()&&L.length?'':' single'}">`;
@@ -769,12 +771,14 @@ function renderHome(){
     if(L.length) h += `<div class="panel links-card"><h2>문파 채널</h2>${L.map(x=>`<a class="ch-btn ch-${x.id}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${x.icon}<span>${x.name}</span><span class="go">바로가기 ↗</span></a>`).join('')}</div>`;
     h += '</div>';
   }
+  SEC.top = h; h = '';
   h += `<div class="tiles">
     <div class="panel tile"><span>문파원</span><b>${S.members.length}<small>명</small></b></div>
     <div class="panel tile"><span>${lastW?`Week ${lastW} 평균 참여율`:'최근 참여율'}</span><b>${rate}<small>%</small></b></div>
     <div class="panel tile"><span>가호 주머니 구매가능 갯수</span><b>${Math.floor(+S.budget||0)}<small>개</small></b></div>
     <div class="panel tile${pis.length?' warn':''}"><span>최근 4주 피만두 예상</span>${win.grace?`<b>유예<small>${+COUNT_FROM.slice(5,7)}/${+COUNT_FROM.slice(8)}부터 집계</small></b>`:`<b>${pis.length}<small>명</small></b>`}</div>
   </div>`;
+  SEC.tiles = h; h = '';
   h += `<div class="cols2"><div class="panel card"><h2>${lastW?`Week ${lastW} 컨텐츠별 참여`:'컨텐츠별 참여'}<small>참석 인원 / 전체 ${S.members.length}명</small></h2>`;
   if(lastEvs.length){
     h += '<div class="bars">' + lastEvs.map(e=>{
@@ -787,23 +791,31 @@ function renderHome(){
   h += pis.length ? '<div class="pi-list">' + pis.map(x=>`<div class="pi-item"><span>${esc(x.m.name)} ${x.m.rank?rankChip(x.m.rank):''}</span><b>불참 ${x.miss}/${x.n}</b></div>`).join('') + '</div>'
                   : `<div class="empty">${win.grace?`지금은 유예 기간이라 피만두 판정을 하지 않습니다. ${fmtDate(COUNT_FROM)}부터 열린 던전을 기준으로 집계합니다.`:win.evs.length<MISS_LIMIT?`집계 기간에 던전이 ${win.evs.length}개 열려 아직 해당자가 없습니다.`:'해당자가 없습니다. 모두 잘하고 있어요.'}</div>`;
   h += `</div></div>`;
+  SEC.stats = h; h = '';
   const groups = RANKS.map(r=>({r, ms:S.members.filter(m=>m.rank===r)})).filter(g=>g.ms.length);
   const none = S.members.filter(m=>!m.rank);
   h += `<div class="panel card"><h2>문파원 직위<small>${S.members.length}명</small></h2><div class="rank-groups">`;
   groups.forEach(g=> h += `<div class="rg"><span class="chip ${rkClass(g.r)}">${g.r} · ${g.ms.length}</span><div class="names">${g.ms.map(m=>`<span class="chip plain">${esc(m.name)}</span>`).join('')}</div></div>`);
   if(none.length) h += `<div class="rg"><span class="chip plain">미지정 · ${none.length}</span><div class="names">${none.map(m=>`<span class="chip plain">${esc(m.name)}</span>`).join('')}</div></div>`;
   h += '</div></div>';
+  SEC.ranks = h; h = '';
   const rd = S.rankDesc || {}, rds = RANKS.filter(r=>rd[r]);
   if(rds.length){
     h += `<div class="panel card"><h2>직위 설명</h2><div class="rd-list">`;
     rds.forEach(r=> h += `<div class="rd"><span class="chip ${rkClass(r)}">${r}</span><p>${esc(rd[r])}</p></div>`);
     h += '</div></div>';
   }
+  SEC.rankDesc = h; h = '';
   // 문파 소개 영상: 출석체크 파일에서 끄면(S.promoOff) 안 보임 · 켜져 있으면 promo.mp4가 있을 때만 보임
   const promoOn = !S.promoOff;
   if(promoOn) h += `<div class="panel card video-card" id="videoCard" hidden><h2>문파 소개 영상<small>36초</small></h2>
     <div class="vwrap"><video id="promoVideo" controls playsinline preload="metadata"></video></div></div>`;
-  $('v-home').innerHTML = h;
+  SEC.video = h;
+  // 홈 배치: 출석체크 파일에서 정한 순서·보이기(S.homeLayout = [{id, on}]) · 목록에 없는 구간은 기본 순서로 뒤에 붙음
+  const order = [], seen = new Set();
+  (S.homeLayout||[]).forEach(x=>{ if(HOME_SECS.includes(x.id) && !seen.has(x.id)){ seen.add(x.id); if(x.on!==false) order.push(x.id); } });
+  HOME_SECS.forEach(id=>{ if(!seen.has(id)) order.push(id); });
+  $('v-home').innerHTML = hero + order.map(id=>SEC[id]||'').join('');
   const v = $('promoVideo');
   if(v){
     // PC(넓은 화면)는 가로 promo.mp4, 모바일(좁은 화면)은 세로 promo_v.mp4 · 세로 파일이 없으면 가로로 대신
