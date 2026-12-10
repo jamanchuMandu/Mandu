@@ -410,7 +410,8 @@ table.mt select{padding:4px 8px;width:100%}
 @media (max-width:370px){.tabs a{padding:8px 4px;font-size:13px}}
 /* 문파 소개 영상 (세로 영상) */
 .video-card .vwrap{display:flex;justify-content:center}
-.video-card video{width:100%;max-width:380px;max-height:78vh;aspect-ratio:9/16;border-radius:14px;background:#000;display:block}
+.video-card video{width:100%;aspect-ratio:16/9;border-radius:14px;background:#000;display:block}   /* PC: 가로 영상, 카드 폭 가득 */
+.video-card video.v{width:100%;max-width:420px;aspect-ratio:9/16;max-height:82vh}                   /* 모바일: 세로 영상 */
 /* 버스 정류장 */
 .bus-top{align-items:center}
 .me-box{display:flex;align-items:center;gap:10px}
@@ -800,17 +801,22 @@ function renderHome(){
   }
   // 문파 소개 영상: 출석체크 파일에서 끄면(S.promoOff) 안 보임 · 켜져 있으면 promo.mp4가 있을 때만 보임
   const promoOn = !S.promoOff;
-  if(promoOn) h += `<div class="panel card video-card" id="videoCard" hidden><h2>문파 소개 영상<small>15초</small></h2>
-    <div class="vwrap"><video id="promoVideo" src="promo.mp4" poster="promo_poster.jpg" controls playsinline preload="metadata"></video></div></div>`;
+  if(promoOn) h += `<div class="panel card video-card" id="videoCard" hidden><h2>문파 소개 영상<small>36초</small></h2>
+    <div class="vwrap"><video id="promoVideo" controls playsinline preload="metadata"></video></div></div>`;
   $('v-home').innerHTML = h;
   const v = $('promoVideo');
   if(v){
+    // PC(넓은 화면)는 가로 promo.mp4, 모바일(좁은 화면)은 세로 promo_v.mp4 · 세로 파일이 없으면 가로로 대신
+    const pick = vert => { v.classList.toggle('v', vert); v.poster = vert ? 'promo_poster_v.jpg' : 'promo_poster.jpg'; v.src = vert ? 'promo_v.mp4' : 'promo.mp4'; v._vert = vert; };
     v.addEventListener('loadedmetadata', ()=>{ $('videoCard').hidden = false; });
-    v.addEventListener('error', ()=>{ $('videoCard').hidden = true; });
+    v.addEventListener('error', ()=>{ if(v._vert){ pick(false); return; } $('videoCard').hidden = true; });
+    pick(PROMO_MQ.matches);
+    if(!PROMO_MQ._on){ PROMO_MQ._on = 1; PROMO_MQ.addEventListener('change', e=>{ const x = $('promoVideo'); if(x && x.paused && x._vert !== e.matches){ x.classList.toggle('v', e.matches); x.poster = e.matches ? 'promo_poster_v.jpg' : 'promo_poster.jpg'; x.src = e.matches ? 'promo_v.mp4' : 'promo.mp4'; x._vert = e.matches; } }); }
   }
 }
 
 /* ---------- 출석부 (보기 전용) ---------- */
+const PROMO_MQ = matchMedia('(max-width: 700px)');   // 모바일 = 세로 영상
 function renderAttendance(){
   const evs = sortedEvents(), dist = distribute(), win = missWindow();
   const distMap = {}; S.members.forEach((m,i)=>distMap[m.id]=dist[i]);
