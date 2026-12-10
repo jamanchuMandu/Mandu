@@ -990,7 +990,11 @@
  },
  "scoreFrom": "2026-12-11",
  "tokenKeep": 27523,
- "hiddenWeeks": [],
+ "hiddenWeeks": [
+  "2026-11-16",
+  "2026-11-23",
+  "2026-11-30"
+ ],
  "distHist": [
   {
    "id": "h1795225278140",
@@ -1302,5 +1306,6 @@
    "id": "stats",
    "on": true
   }
- ]
+ ],
+ "promoAuto": true
 }
