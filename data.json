@@ -1,5 +1,5 @@
 {
- "budget": 90,
+ "budget": 0,
  "minOne": false,
  "events": [
   {
@@ -675,7 +675,7 @@
    "lock": true
   }
  ],
- "tokens": 27523,
+ "tokens": 0,
  "popup": {
   "on": false,
   "title": "분배 이력 페이지 추가, 기존 문파상점 삭제",
@@ -939,7 +939,7 @@
   }
  },
  "scoreFrom": "2026-12-11",
- "tokenKeep": 6670,
+ "tokenKeep": 27523,
  "hiddenWeeks": [],
  "distHist": [
   {
