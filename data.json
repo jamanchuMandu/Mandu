@@ -1,5 +1,5 @@
 {
- "budget": 66,
+ "budget": 90,
  "minOne": false,
  "events": [
   {
@@ -650,7 +650,7 @@
    "lock": true
   }
  ],
- "tokens": 22035,
+ "tokens": 27523,
  "popup": {
   "on": false,
   "title": "분배 이력 페이지 추가, 기존 문파상점 삭제",
