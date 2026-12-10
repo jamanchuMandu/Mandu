@@ -267,13 +267,13 @@
   {
    "id": "m140",
    "name": "막대",
-   "joined": "2026-12-08",
+   "joined": "2026-12-11",
    "rank": "물만두"
   },
   {
    "id": "m141",
    "name": "뜬금이",
-   "joined": "2026-12-08",
+   "joined": "2026-12-11",
    "rank": "물만두"
   }
  ],
@@ -1276,5 +1276,31 @@
     "text": "2. 부재&주차하는 날짜를 선택해주세요!\n사유는 필수입력이 아닙니다!"
    }
   ]
- }
+ },
+ "homeLayout": [
+  {
+   "id": "top",
+   "on": true
+  },
+  {
+   "id": "video",
+   "on": true
+  },
+  {
+   "id": "tiles",
+   "on": true
+  },
+  {
+   "id": "rankDesc",
+   "on": true
+  },
+  {
+   "id": "ranks",
+   "on": true
+  },
+  {
+   "id": "stats",
+   "on": true
+  }
+ ]
 }
