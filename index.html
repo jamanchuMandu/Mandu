@@ -1404,17 +1404,21 @@ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch
 let INSTALL_EV = null;
 const IS_APP = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+// 카카오톡 안 브라우저는 앱 설치·알림이 안 됨 → 버튼을 누르면 기본 브라우저(크롬·사파리)로 이 페이지를 다시 열어 줌
+const IS_KAKAO = /KAKAOTALK/i.test(navigator.userAgent);
+function openOutside(){ location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.origin + location.pathname + location.hash); }
 function appBtn(kind){
-  if(IS_APP || (!INSTALL_EV && !IS_IOS)) return '';
+  if(IS_APP || (!INSTALL_EV && !IS_IOS && !IS_KAKAO)) return '';
   return kind==='fab'
     ? `<button class="fab-app" data-install aria-label="자만추 앱 설치" title="앱 설치"><img src="icon-192.png" alt=""></button>`
-    : `<button class="ch-btn ch-app" data-install><span class="ic-wrap"><img src="icon-192.png" alt=""></span><span>앱 설치</span><span class="go">홈 화면에 추가 ↗</span></button>`;
+    : `<button class="ch-btn ch-app" data-install><span class="ic-wrap"><img src="icon-192.png" alt=""></span><span>앱 설치</span><span class="go">${IS_KAKAO ? '브라우저로 열어 설치 ↗' : '홈 화면에 추가 ↗'}</span></button>`;
 }
 function refreshAppBtns(){ document.querySelectorAll('.app-slot').forEach(el=>{ el.innerHTML = appBtn(el.dataset.kind); }); }
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); INSTALL_EV = e; refreshAppBtns(); });
 window.addEventListener('appinstalled', ()=>{ INSTALL_EV = null; refreshAppBtns(); toast('홈 화면에 자만추 앱을 추가했어요 🥟'); });
 document.addEventListener('click', async e=>{
   if(!e.target.closest('[data-install]')) return;
+  if(IS_KAKAO){ toast('브라우저로 여는 중… 열린 화면에서 앱 설치 버튼을 한 번 더 눌러 주세요'); return openOutside(); }
   if(INSTALL_EV){
     INSTALL_EV.prompt(); const r = await INSTALL_EV.userChoice.catch(()=>null);
     if(r && r.outcome==='accepted'){ INSTALL_EV = null; refreshAppBtns(); }
@@ -1453,6 +1457,7 @@ async function pushMessaging(){
   return {fb, m};
 }
 async function pushSubscribe(){
+  if(IS_KAKAO){ toast('카톡 안에서는 알림을 받을 수 없어요 · 브라우저로 열어 드릴게요'); return openOutside(); }
   if(!('Notification' in window) || !('serviceWorker' in navigator)){
     if(IS_IOS && !IS_APP) return toast('아이폰은 홈 화면에 자만추 앱을 추가한 뒤, 앱에서 🔕를 눌러 주세요');
     return toast('이 브라우저는 알림을 지원하지 않아요');
