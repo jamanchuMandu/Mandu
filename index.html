@@ -1401,6 +1401,9 @@ function showPopup(){
 /* ---------- 앱처럼 설치: 디스코드·오픈채팅 버튼 옆(PC) / 떠 있는 버튼(모바일)에 '앱 설치' 아이콘 ----------
    안드로이드·PC 크롬/엣지 = 설치 창, 아이폰 = 사파리 '홈 화면에 추가' 안내. 이미 앱으로 열었으면 숨김 */
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+// 앱을 열면 아이콘의 빨간 점(알림 배지) 지우기
+const clearBadge = () => { try{ navigator.clearAppBadge && navigator.clearAppBadge().catch(()=>{}); }catch(e){} };
+clearBadge(); document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') clearBadge(); });
 let INSTALL_EV = null;
 const IS_APP = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
@@ -1452,7 +1455,7 @@ async function pushMessaging(){
   const m = firebase.messaging();
   if(!m._fg){ m._fg = 1; m.onMessage(async p=>{   // 사이트를 보고 있을 때 온 알림
     const n = p.notification || {}; toast(`${n.title||'알림'} · ${n.body||''}`);
-    try{ (await navigator.serviceWorker.ready).showNotification(n.title||'자만추 문파', {body:n.body||'', icon:'icon-192.png', tag:'fg'}); }catch(e){}
+    try{ (await navigator.serviceWorker.ready).showNotification(n.title||'자만추 문파', {body:n.body||'', icon:'icon-192.png', badge:'badge.png', tag:'fg'}); }catch(e){}
   }); }
   return {fb, m};
 }
