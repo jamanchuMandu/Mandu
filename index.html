@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>문파 공지 채널</title>
+<!-- 앱처럼 설치(홈 화면에 추가) -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#5b7cfa">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="자만추">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: 상단 고정 내비(홈·출석부·분배표) → 홈은 히어로+요약 카드+직위 명단, 출석부는 고정 열 가로 스크롤 그리드. 보기 전용 */
@@ -50,6 +58,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 nav.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
 nav.top .in{display:flex;align-items:center;gap:12px;height:56px}
 .brand{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tools{display:flex;gap:6px;align-items:center}
+.tools .push{font-size:15px;padding:5px 9px}
+.tools .push.on{background:var(--accent-soft);border-color:var(--accent)}
+.tools .install{font-size:12px;padding:5px 10px;white-space:nowrap}
 .brand span{color:var(--muted);font-weight:500;font-size:12px;margin-left:6px}
 .tabs{display:flex;gap:4px;margin-left:auto}
 .tabs a{text-decoration:none;color:var(--muted);font-weight:600;padding:8px 12px;border-radius:8px;white-space:nowrap}
@@ -272,6 +284,11 @@ table.mt select{padding:4px 8px;width:100%}
 .ch-btn .go{margin-left:auto;font-size:12px;font-weight:500;opacity:.85}
 .ch-discord{background:#5865F2;color:#fff}
 .ch-kakao{background:#FEE500;color:#191919}
+.ch-app{background:linear-gradient(135deg,#6b4fc2,#e8836a);color:#fff;border:none;cursor:pointer;font:inherit;font-weight:600;width:100%;text-align:left}
+.ch-app .ic-wrap img{width:24px;height:24px;border-radius:6px}
+.fab .fab-app{width:52px;height:52px;border-radius:50%;padding:0;border:none;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;background:#6b4fc2}
+.fab .fab-app img{width:100%;height:100%;object-fit:cover;display:block}
+.app-guide ol{margin:8px 0 0;padding-left:20px;line-height:1.9}
 .fab{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;display:none;flex-direction:column;gap:10px}
 .fab a{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25);text-decoration:none}
 .fab a svg{width:24px;height:24px}
@@ -552,7 +569,7 @@ footer{padding-block:0 30px;color:var(--muted);font-size:12px;text-align:center}
     <a href="#bus" data-v="bus">🚌 버스</a>
     <a href="#away" data-v="away">🙅 부재&amp;주차</a>
   </div>
-  <div class="tools"><button id="btnTheme" title="테마 전환" aria-label="테마 전환">◐</button></div>
+  <div class="tools"><button id="btnPush" class="push" hidden aria-label="알림 받기">🔕</button><button id="btnTheme" title="테마 전환" aria-label="테마 전환">◐</button></div>
 </div></nav>
 <main class="in">
   <section class="view" id="v-home"><div class="loading">출석 데이터를 불러오는 중…</div></section>
@@ -747,7 +764,7 @@ function channelLinks(){
 }
 function renderFab(){
   const L = channelLinks();
-  $('fab').innerHTML = L.map(x=>`<a class="ch-${x.id}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" aria-label="${x.name} 바로가기" title="${x.name}">${x.icon}</a>`).join('');
+  $('fab').innerHTML = `<span class="app-slot" data-kind="fab">${appBtn('fab')}</span>` + L.map(x=>`<a class="ch-${x.id}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" aria-label="${x.name} 바로가기" title="${x.name}">${x.icon}</a>`).join('');
 }
 
 /* ---------- 홈 ---------- */
@@ -768,7 +785,7 @@ function renderHome(){
   if(notice() || L.length){
     h += `<div class="top-row${notice()&&L.length?'':' single'}">`;
     if(notice()) h += `<div class="panel notice-card"><span class="ic" aria-hidden="true">📢</span><div><h2>공지사항</h2><div class="body">${fmtRich(notice())}</div></div></div>`;
-    if(L.length) h += `<div class="panel links-card"><h2>문파 채널</h2>${L.map(x=>`<a class="ch-btn ch-${x.id}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${x.icon}<span>${x.name}</span><span class="go">바로가기 ↗</span></a>`).join('')}</div>`;
+    if(L.length) h += `<div class="panel links-card"><h2>문파 채널</h2>${L.map(x=>`<a class="ch-btn ch-${x.id}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${x.icon}<span>${x.name}</span><span class="go">바로가기 ↗</span></a>`).join('')}<div class="app-slot" data-kind="card">${appBtn('card')}</div></div>`;
     h += '</div>';
   }
   SEC.top = h; h = '';
@@ -953,7 +970,7 @@ function guideCard(id, g, title, lsKey){
 function renderAll(){
   $('brand').innerHTML = `${esc(guildName())}<span>출석부</span>`;
   document.title = `${guildName()} 출석부`;
-  renderHome(); renderAttendance(); renderDist(); renderHist(); renderFab(); busLabels(); renderBusGuide();
+  renderHome(); renderAttendance(); renderDist(); renderHist(); renderFab(); busLabels(); renderPushBtn(); renderBusGuide();
 }
 
 /* ---------- 라우팅 ---------- */
@@ -1379,6 +1396,100 @@ function showPopup(){
   }catch(e){
     $('v-home').innerHTML = `<div class="panel card"><h2>출석 데이터를 불러오지 못했습니다</h2><p class="hint" style="margin:0">저장소에 <b>data.json</b> 파일이 있는지 확인하세요. 컴퓨터에서 이 파일을 바로 열면 보안 제한 때문에 데이터가 안 보이고, GitHub Pages 주소로 열어야 보입니다.</p></div>`;
   }
+})();
+
+/* ---------- 앱처럼 설치: 디스코드·오픈채팅 버튼 옆(PC) / 떠 있는 버튼(모바일)에 '앱 설치' 아이콘 ----------
+   안드로이드·PC 크롬/엣지 = 설치 창, 아이폰 = 사파리 '홈 화면에 추가' 안내. 이미 앱으로 열었으면 숨김 */
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+let INSTALL_EV = null;
+const IS_APP = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+function appBtn(kind){
+  if(IS_APP || (!INSTALL_EV && !IS_IOS)) return '';
+  return kind==='fab'
+    ? `<button class="fab-app" data-install aria-label="자만추 앱 설치" title="앱 설치"><img src="icon-192.png" alt=""></button>`
+    : `<button class="ch-btn ch-app" data-install><span class="ic-wrap"><img src="icon-192.png" alt=""></span><span>앱 설치</span><span class="go">홈 화면에 추가 ↗</span></button>`;
+}
+function refreshAppBtns(){ document.querySelectorAll('.app-slot').forEach(el=>{ el.innerHTML = appBtn(el.dataset.kind); }); }
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); INSTALL_EV = e; refreshAppBtns(); });
+window.addEventListener('appinstalled', ()=>{ INSTALL_EV = null; refreshAppBtns(); toast('홈 화면에 자만추 앱을 추가했어요 🥟'); });
+document.addEventListener('click', async e=>{
+  if(!e.target.closest('[data-install]')) return;
+  if(INSTALL_EV){
+    INSTALL_EV.prompt(); const r = await INSTALL_EV.userChoice.catch(()=>null);
+    if(r && r.outcome==='accepted'){ INSTALL_EV = null; refreshAppBtns(); }
+    return;
+  }
+  // 아이폰: 사파리에서 직접 추가하는 방법 안내
+  const o = document.createElement('div'); o.className = 'overlay';
+  o.innerHTML = `<div class="modal panel app-guide"><div class="m-head"><h2>📲 자만추 앱 설치 (아이폰)</h2></div><div class="m-body">
+    <ol><li><b>사파리</b>로 이 페이지를 열어요 (카톡 안에서 열었다면 오른쪽 아래 ⋯ → 사파리로 열기)</li>
+    <li>아래쪽 <b>공유 버튼 (□↑)</b>을 눌러요</li><li><b>홈 화면에 추가</b>를 누르고 <b>추가</b></li></ol>
+    <div style="text-align:right;margin-top:14px"><button class="primary" data-close>알겠어요</button></div></div></div>`;
+  document.body.appendChild(o);
+  o.addEventListener('click', ev=>{ if(ev.target===o || ev.target.closest('[data-close]')) o.remove(); });
+});
+
+/* ---------- 🔔 알림 받기 (공지·출석부·버스) · 관리자가 출석체크 파일에서 켠 종류만 옴 ----------
+   기기마다 알림 토큰을 Firestore pushTokens에 등록 → 서버 함수가 보냄. 아이폰은 홈 화면에 설치한 앱에서만 가능 */
+const PUSH_LS = 'guild-push-token';
+const pushTok = () => { try{ return localStorage.getItem(PUSH_LS)||''; }catch(e){ return ''; } };
+const pushSet = v => { try{ v ? localStorage.setItem(PUSH_LS, v) : localStorage.removeItem(PUSH_LS); }catch(e){} };
+const pushOn = () => !!pushTok() && typeof Notification!=='undefined' && Notification.permission==='granted';
+function renderPushBtn(){
+  const p = (S && S.push) || {}, b = $('btnPush');
+  b.hidden = !(p.vapid && (p.notice || p.attendance || p.bus));
+  const on = pushOn(); b.textContent = on ? '🔔' : '🔕'; b.classList.toggle('on', on);
+  b.title = on ? '알림 받는 중 · 누르면 끄기' : '알림 받기 (공지·출석부·버스)';
+}
+async function pushMessaging(){
+  const fb = await fbConnect();
+  if(!firebase.messaging) await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-messaging-compat.js`);
+  const m = firebase.messaging();
+  if(!m._fg){ m._fg = 1; m.onMessage(async p=>{   // 사이트를 보고 있을 때 온 알림
+    const n = p.notification || {}; toast(`${n.title||'알림'} · ${n.body||''}`);
+    try{ (await navigator.serviceWorker.ready).showNotification(n.title||'자만추 문파', {body:n.body||'', icon:'icon-192.png', tag:'fg'}); }catch(e){}
+  }); }
+  return {fb, m};
+}
+async function pushSubscribe(){
+  if(!('Notification' in window) || !('serviceWorker' in navigator)){
+    if(IS_IOS && !IS_APP) return toast('아이폰은 홈 화면에 자만추 앱을 추가한 뒤, 앱에서 🔕를 눌러 주세요');
+    return toast('이 브라우저는 알림을 지원하지 않아요');
+  }
+  const perm = await Notification.requestPermission();
+  if(perm !== 'granted') return toast('알림이 차단돼 있어요 · 브라우저(앱) 설정에서 알림을 허용해 주세요');
+  const b = $('btnPush'); b.disabled = true;
+  try{
+    const reg = await navigator.serviceWorker.ready, {fb, m} = await pushMessaging();
+    const token = await m.getToken({vapidKey: S.push.vapid, serviceWorkerRegistration: reg});
+    if(!token) throw new Error('no token');
+    await fb.db.collection('pushTokens').doc(token).set({token, created: firebase.firestore.FieldValue.serverTimestamp(), ua: navigator.userAgent.slice(0,120)});
+    pushSet(token); toast('🔔 알림을 켰어요 · 새 소식이 생기면 알려 드릴게요');
+  }catch(e){ console.warn(e); toast('알림을 켜지 못했어요 · 잠시 뒤 다시 눌러 주세요'); }
+  b.disabled = false; renderPushBtn();
+}
+async function pushUnsubscribe(){
+  if(!await busAsk('알림을 끌까요?')) return;
+  const tok = pushTok(); pushSet('');
+  try{ const {fb, m} = await pushMessaging(); await fb.db.collection('pushTokens').doc(tok).delete().catch(()=>{}); await m.deleteToken().catch(()=>{}); }catch(e){}
+  toast('🔕 알림을 껐어요'); renderPushBtn();
+}
+$('btnPush').addEventListener('click', ()=> pushOn() ? pushUnsubscribe() : pushSubscribe());
+// 이미 켜 둔 기기: 열 때마다 토큰을 새로 확인 (바뀌었으면 다시 등록)
+(async ()=>{
+  if(!pushOn()) return;
+  const wait = ()=> new Promise(ok=>{ const t = setInterval(()=>{ if(S){ clearInterval(t); ok(); } }, 300); });
+  await wait(); if(!(S.push && S.push.vapid)) return;
+  try{
+    const reg = await navigator.serviceWorker.ready, {fb, m} = await pushMessaging();
+    const token = await m.getToken({vapidKey: S.push.vapid, serviceWorkerRegistration: reg});
+    if(token && token !== pushTok()){
+      await fb.db.collection('pushTokens').doc(pushTok()).delete().catch(()=>{});
+      await fb.db.collection('pushTokens').doc(token).set({token, created: firebase.firestore.FieldValue.serverTimestamp(), ua: navigator.userAgent.slice(0,120)});
+      pushSet(token);
+    }
+  }catch(e){}
 })();
 </script>
 </body>
