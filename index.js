@@ -20,17 +20,18 @@ async function settings() {
   return d.exists ? d.data() : {};
 }
 
-async function sendAll(title, body, hash, tag) {
+// kind: notice / attendance / bus / test — 문파원이 끈 종류는 그 기기에 보내지 않음
+async function sendAll(kind, title, body, hash, tag) {
   const db = admin.firestore();
   const snap = await db.collection('pushTokens').get();
-  const tokens = snap.docs.map(d => d.id);
+  const tokens = snap.docs.filter(d => { const k = d.get('kinds'); return kind === 'test' || !k || k[kind] !== false; }).map(d => d.id);
   let sent = 0;
   for (let i = 0; i < tokens.length; i += 500) {
     const chunk = tokens.slice(i, i + 500);
     const res = await admin.messaging().sendEachForMulticast({
       tokens: chunk,
       webpush: {
-        notification: { title, body, icon: SITE + 'icon-192.png', badge: SITE + 'badge.png', tag: tag || 'jamanchu' },
+        notification: { title, body, icon: SITE + 'icon-192.png', badge: SITE + 'badge.png?v=4', tag: tag || 'jamanchu' },
         fcmOptions: { link: SITE + (hash || '') },
       },
     });
@@ -53,7 +54,7 @@ exports.busCreated = onDocumentCreated('buses/{id}', async (event) => {
   const when = b.time && b.time.toDate ? kst(b.time.toDate()) : '';
   const who = drivers.length ? `기사 ${drivers.join(', ')}` : '🙋 기사 구하는 중';
   const n = (b.riders || []).length + drivers.length;
-  await sendAll('🚌 새 버스가 떴어요', `${b.title || '버스'} · ${when} · ${who} · ${n}/${b.seats || 4}명`, '#bus', 'bus-' + event.params.id);
+  await sendAll('bus', '🚌 새 버스가 떴어요', `${b.title || '버스'} · ${when} · ${who} · ${n}/${b.seats || 4}명`, '#bus', 'bus-' + event.params.id);
 });
 
 exports.notifyCreated = onDocumentCreated('notify/{id}', async (event) => {
@@ -61,5 +62,5 @@ exports.notifyCreated = onDocumentCreated('notify/{id}', async (event) => {
   await event.data.ref.delete().catch(() => {});
   const s = await settings();
   if (n.kind && n.kind !== 'test' && s[n.kind] !== true) return;   // 꺼 둔 종류는 보내지 않음
-  await sendAll(String(n.title || '자만추 문파'), String(n.body || ''), n.hash || '#home', n.kind || 'notice');
+  await sendAll(n.kind || 'notice', String(n.title || '자만추 문파'), String(n.body || ''), n.hash || '#home', n.kind || 'notice');
 });

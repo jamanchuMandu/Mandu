@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 관리자 알림 키 (출석체크 파일에만 있음 · 사이트에는 없음)
+    function adminKey(d) { return d.key == 'zzFmgEfT8idnToetECtUjOfZ9IHP'; }
+
+    // 버스 정류장: 누구나 보기, 익명 로그인한 사람만 만들기·탑승, 만든 사람만 삭제
+    match /buses/{busId} {
+      // 탄 사람 수 (기사 여러 명 + 승객). 예전 버스는 driver 칸 한 명
+      function riding(d) {
+        return d.riders.size() + d.get('drivers', []).size() + (d.get('driver', '') != '' ? 1 : 0);
+      }
+      // 총원. 예전 버스(driver 칸 있음)는 seats = 승객 수라서 +1
+      function capOf(d) {
+        return d.seats + ('driver' in d ? 1 : 0);
+      }
+
+      allow read: if true;
+
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['dungeon', 'title', 'time', 'seats', 'memo', 'drivers', 'riders', 'cp', 'owner', 'created'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.time is timestamp
+        && request.resource.data.seats is int
+        && request.resource.data.seats >= 1 && request.resource.data.seats <= 8
+        && request.resource.data.riders is list
+        && request.resource.data.drivers is list
+        && riding(request.resource.data) <= request.resource.data.seats
+        && request.resource.data.title is string && request.resource.data.title.size() <= 30
+        && request.resource.data.memo is string && request.resource.data.memo.size() <= 40
+        && (!('cp' in request.resource.data) || (request.resource.data.cp is map && request.resource.data.cp.size() <= 8));
+
+      // 탑승·하차·기사·전투력만 바꿀 수 있음 (총원을 넘으면 거절). emptyAt = 아무도 없게 된 시각
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['riders', 'drivers', 'driver', 'cp', 'emptyAt'])
+        && request.resource.data.riders is list
+        && request.resource.data.get('drivers', []) is list
+        && request.resource.data.get('driver', '') is string
+        && riding(request.resource.data) <= capOf(resource.data)
+        && (!('cp' in request.resource.data) || (request.resource.data.cp is map && request.resource.data.cp.size() <= 8));
+
+      // 만든 사람만 삭제. 출발 시간이 지났거나, 아무도 없이 1분이 지난 버스는 누구나 정리 가능
+      allow delete: if request.auth != null
+        && (resource.data.owner == request.auth.uid
+            || resource.data.time < request.time
+            || (riding(resource.data) == 0
+                && resource.data.get('emptyAt', null) != null
+                && resource.data.emptyAt < request.time - duration.value(1, 'm')));
+    }
+
+    // 부재·주차 표시: 누구나 보기, 익명 로그인한 사람만 등록, 올린 사람만 삭제 (날짜가 지나면 누구나 정리)
+    match /absences/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['kind', 'name', 'from', 'to', 'types', 'memo', 'owner', 'until', 'created'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 30
+        && request.resource.data.from is string && request.resource.data.from.size() == 10
+        && request.resource.data.to is string && request.resource.data.to.size() == 10
+        && request.resource.data.to >= request.resource.data.from
+        && request.resource.data.types is list && request.resource.data.types.size() <= 8
+        && request.resource.data.memo is string && request.resource.data.memo.size() <= 40
+        && request.resource.data.until is timestamp
+        && (!('kind' in request.resource.data) || request.resource.data.kind in ['away', 'park']);
+      allow delete: if request.auth != null
+        && (resource.data.owner == request.auth.uid || resource.data.until < request.time);
+    }
+
+    // 알림 받는 기기 (문서 이름 = 알림 토큰). 누구나 자기 기기 등록·해제, 목록은 아무도 못 봄 (서버 함수만 읽음)
+    match /pushTokens/{token} {
+      allow read: if false;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['token', 'created', 'ua', 'kinds'])
+        && request.resource.data.token == token
+        && (!('kinds' in request.resource.data) || request.resource.data.kinds is map)
+        && token.size() < 400;
+      allow delete: if true;
+    }
+
+    // 알림 보내기 요청 (출석체크 파일에서 관리자 키로만) → 서버 함수가 보내고 지움
+    match /notify/{id} {
+      allow read: if false;
+      allow create: if adminKey(request.resource.data)
+        && request.resource.data.keys().hasOnly(['key', 'kind', 'title', 'body', 'hash', 'created'])
+        && request.resource.data.title is string && request.resource.data.title.size() <= 60
+        && request.resource.data.body is string && request.resource.data.body.size() <= 200;
+    }
+
+    // 알림 켜기·끄기 설정 (관리자 키로만 바꿈, 서버 함수만 읽음)
+    match /config/push {
+      allow read: if false;
+      allow write: if adminKey(request.resource.data)
+        && request.resource.data.keys().hasOnly(['key', 'notice', 'attendance', 'bus', 'updated']);
+    }
+  }
+}

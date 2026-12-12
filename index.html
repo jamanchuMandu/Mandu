@@ -242,6 +242,10 @@ table.d .rk{color:var(--muted);width:48px}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:calc(100% - 32px)}
 .toast.show{opacity:1}
 /* 모달 */
+.push-ask{max-width:360px;width:100%}
+.push-ask .pk{display:flex;align-items:center;gap:10px;padding:11px 12px;margin-bottom:8px;border:1px solid var(--line, #e3e7ef);border-radius:12px;font-weight:600;cursor:pointer}
+.push-ask .pk input{width:18px;height:18px;accent-color:#5b7cfa}
+.push-ask .pk-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .overlay{position:fixed;inset:0;background:rgba(15,20,35,.35);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:50;padding:16px}
 .modal{width:min(760px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden}
 .modal.sm{width:min(400px,100%)}
@@ -1442,6 +1446,10 @@ document.addEventListener('click', async e=>{
 const PUSH_LS = 'guild-push-token';
 const pushTok = () => { try{ return localStorage.getItem(PUSH_LS)||''; }catch(e){ return ''; } };
 const pushSet = v => { try{ v ? localStorage.setItem(PUSH_LS, v) : localStorage.removeItem(PUSH_LS); }catch(e){} };
+const KINDS_LS = 'guild-push-kinds', SNOOZE_LS = 'guild-push-later';
+const PUSH_KINDS = [['notice','📢 새 공지'],['attendance','📋 출석부 업데이트'],['bus','🚌 버스 등록']];
+const pushKinds = () => { try{ return Object.assign({notice:true, attendance:true, bus:true}, JSON.parse(localStorage.getItem(KINDS_LS)||'{}')); }catch(e){ return {notice:true, attendance:true, bus:true}; } };
+const tokDoc = (token, kinds) => ({token, kinds, created: firebase.firestore.FieldValue.serverTimestamp(), ua: navigator.userAgent.slice(0,120)});
 const pushOn = () => !!pushTok() && typeof Notification!=='undefined' && Notification.permission==='granted';
 function renderPushBtn(){
   const p = (S && S.push) || {}, b = $('btnPush');
@@ -1459,7 +1467,8 @@ async function pushMessaging(){
   }); }
   return {fb, m};
 }
-async function pushSubscribe(){
+async function pushSubscribe(kinds){
+  kinds = kinds || pushKinds(); try{ localStorage.setItem(KINDS_LS, JSON.stringify(kinds)); }catch(e){}
   if(IS_KAKAO){ toast('카톡 안에서는 알림을 받을 수 없어요 · 브라우저로 열어 드릴게요'); return openOutside(); }
   if(!('Notification' in window) || !('serviceWorker' in navigator)){
     if(IS_IOS && !IS_APP) return toast('아이폰은 홈 화면에 자만추 앱을 추가한 뒤, 앱에서 🔕를 눌러 주세요');
@@ -1472,18 +1481,54 @@ async function pushSubscribe(){
     const reg = await navigator.serviceWorker.ready, {fb, m} = await pushMessaging();
     const token = await m.getToken({vapidKey: S.push.vapid, serviceWorkerRegistration: reg});
     if(!token) throw new Error('no token');
-    await fb.db.collection('pushTokens').doc(token).set({token, created: firebase.firestore.FieldValue.serverTimestamp(), ua: navigator.userAgent.slice(0,120)});
+    await fb.db.collection('pushTokens').doc(token).set(tokDoc(token, kinds));
     pushSet(token); toast('🔔 알림을 켰어요 · 새 소식이 생기면 알려 드릴게요');
   }catch(e){ console.warn(e); toast('알림을 켜지 못했어요 · 잠시 뒤 다시 눌러 주세요'); }
   b.disabled = false; renderPushBtn();
 }
 async function pushUnsubscribe(){
-  if(!await busAsk('알림을 끌까요?')) return;
   const tok = pushTok(); pushSet('');
   try{ const {fb, m} = await pushMessaging(); await fb.db.collection('pushTokens').doc(tok).delete().catch(()=>{}); await m.deleteToken().catch(()=>{}); }catch(e){}
   toast('🔕 알림을 껐어요'); renderPushBtn();
 }
-$('btnPush').addEventListener('click', ()=> pushOn() ? pushUnsubscribe() : pushSubscribe());
+// 알림 받을 종류 고르기 창 (관리자가 켠 종류만 보임) · 🔕/🔔 버튼, 그리고 앱으로 처음 열었을 때
+function pushAsk(first){
+  if(IS_KAKAO) return pushSubscribe();
+  const p = S.push || {}, on = pushOn(), k = pushKinds();
+  const list = PUSH_KINDS.filter(([id])=> p[id]);
+  const o = document.createElement('div'); o.className = 'overlay';
+  o.innerHTML = `<div class="modal panel push-ask"><div class="m-head"><h2>🔔 문파 소식 알림</h2></div><div class="m-body">
+    <p class="hint" style="margin:0 0 10px">${on ? '받을 알림을 골라 주세요.' : '새 소식이 생기면 휴대폰 알림으로 알려 드릴게요.<br>받을 알림을 골라 주세요.'}</p>
+    ${list.map(([id,label])=>`<label class="pk"><input type="checkbox" data-k="${id}" ${k[id]?'checked':''}> ${label}</label>`).join('')}
+    <div class="pk-btns">${on ? '<button data-off class="ghost">알림 끄기</button>' : `<button data-later class="ghost">${first?'나중에':'닫기'}</button>`}
+      <button class="primary" data-ok>${on ? '저장' : '알림 받기'}</button></div></div></div>`;
+  document.body.appendChild(o);
+  const close = ()=> o.remove();
+  o.addEventListener('click', async ev=>{
+    if(ev.target===o || ev.target.closest('[data-later]')){ if(first){ try{ localStorage.setItem(SNOOZE_LS, Date.now()); }catch(e){} } return close(); }
+    if(ev.target.closest('[data-off]')){ close(); return pushUnsubscribe(); }
+    if(!ev.target.closest('[data-ok]')) return;
+    const kinds = Object.assign({}, k); o.querySelectorAll('[data-k]').forEach(c=> kinds[c.dataset.k] = c.checked);
+    if(!list.some(([id])=> kinds[id])){ close(); return on ? pushUnsubscribe() : null; }
+    close();
+    if(on){   // 종류만 바꾸기
+      try{ localStorage.setItem(KINDS_LS, JSON.stringify(kinds)); const {fb} = await pushMessaging();
+        await fb.db.collection('pushTokens').doc(pushTok()).set(tokDoc(pushTok(), kinds)); toast('🔔 알림 설정을 저장했어요'); }
+      catch(e){ toast('저장하지 못했어요 · 잠시 뒤 다시 해 주세요'); }
+    } else pushSubscribe(kinds);
+  });
+}
+$('btnPush').addEventListener('click', ()=> pushAsk(false));
+// 앱(홈 화면 아이콘)으로 열었을 때 아직 알림을 안 켰으면 한 번 물어봄 · '나중에'는 3일 동안 안 물어봄
+(async ()=>{
+  if(!IS_APP || pushOn()) return;
+  if(typeof Notification!=='undefined' && Notification.permission==='denied') return;
+  try{ if(Date.now() - (+localStorage.getItem(SNOOZE_LS)||0) < 3*864e5) return; }catch(e){}
+  const wait = ()=> new Promise(ok=>{ const t = setInterval(()=>{ if(S){ clearInterval(t); ok(); } }, 300); });
+  await wait(); const p = S.push || {};
+  if(!(p.vapid && (p.notice || p.attendance || p.bus))) return;
+  setTimeout(()=> pushAsk(true), 1200);
+})();
 // 이미 켜 둔 기기: 열 때마다 토큰을 새로 확인 (바뀌었으면 다시 등록)
 (async ()=>{
   if(!pushOn()) return;
@@ -1494,7 +1539,7 @@ $('btnPush').addEventListener('click', ()=> pushOn() ? pushUnsubscribe() : pushS
     const token = await m.getToken({vapidKey: S.push.vapid, serviceWorkerRegistration: reg});
     if(token && token !== pushTok()){
       await fb.db.collection('pushTokens').doc(pushTok()).delete().catch(()=>{});
-      await fb.db.collection('pushTokens').doc(token).set({token, created: firebase.firestore.FieldValue.serverTimestamp(), ua: navigator.userAgent.slice(0,120)});
+      await fb.db.collection('pushTokens').doc(token).set(tokDoc(token, pushKinds()));
       pushSet(token);
     }
   }catch(e){}
