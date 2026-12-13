@@ -484,6 +484,12 @@ table.mt select{padding:4px 8px;width:100%}
 .bus-a .del{background:transparent;color:var(--muted)}
 button.seat{display:block;width:100%;cursor:pointer;font:600 13px var(--font);justify-content:center}
 .seat i{display:block;font-style:normal;font-size:10px;font-weight:700;opacity:.8;margin-bottom:1px}
+.seat.tseat.f{background:var(--t-gy, #e6f4ea);color:var(--t-gy-fg, #1e7a3c)}
+.seat.tseat.me{background:#1e9e5a;color:#fff}
+.try-badge{font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:#1e9e5a;color:#fff;white-space:nowrap}
+.try-info{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px}
+.try-info .need-atk{font-weight:700;color:var(--warn)}
+.try-info .avg{font-weight:700}
 .seat.dseat{border-color:var(--r0f);color:var(--r0f)}
 .seat.dseat.f{background:var(--r0);color:var(--r0f);border-color:transparent}
 .seat.dseat.f.me{background:var(--r0f);color:#fff}
@@ -502,6 +508,32 @@ button.seat.me:hover{filter:brightness(1.05)}
 .bus-drv .drv-names{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btn-x{padding:4px 10px;font-size:12px}
 .modal.sheet{width:min(380px,100%)}
+.raid{padding:16px 18px;display:flex;flex-direction:column;gap:12px;border:2px solid #1e9e5a33}
+.raid-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.raid-h h3{margin:0;font-size:17px}
+.raid-h .hint{font-size:12px}
+.raid-q{display:flex;flex-direction:column;gap:6px}
+.raid-st{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.raid-st .lv{font-weight:800;min-width:52px}
+.raid-st .bar{display:inline-flex;gap:3px}
+.raid-st .bar i{width:14px;height:14px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line)}
+.raid-st .bar i.on{background:#1e9e5a;border-color:#1e9e5a}
+.raid-st .who{color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.raid-me{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:13px}
+.raid-me b{font-size:14px}
+.raid-me .sp{margin-left:auto;display:flex;gap:6px}
+.raid-sheet{width:min(440px,100%)}
+.raid-sheet .lbl2{font-size:13px;font-weight:800;margin-top:4px}
+.rs-st{display:flex;flex-wrap:wrap;gap:6px}
+.rs-st label{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;border:1px solid var(--line);font-size:13px;font-weight:700;cursor:pointer}
+.rs-st label.dis{opacity:.45;cursor:not-allowed}
+.rs-st input{accent-color:#1e9e5a}
+.rs-slot{display:flex;gap:4px;align-items:center;margin-bottom:6px}
+.rs-slot select{padding:6px 4px;min-width:0;flex:1 1 auto}
+.rs-slot .rd{flex:1.6 1 auto}
+.rs-slot .rx{flex:none;padding:6px 9px}
+.match-pop .m-body{align-items:center;text-align:center;gap:8px}
+.match-pop .big{font-size:44px}
 .sheet .m-body{gap:10px}
 .pick{display:grid;grid-template-columns:36px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;padding:12px 14px;border-radius:12px;width:100%}
 .pick span{grid-row:1/3;font-size:24px;align-self:center}
@@ -603,12 +635,14 @@ footer{padding-block:0 30px;color:var(--muted);font-size:12px;text-align:center}
       <div class="tb-right"><button class="primary" id="btnNewBus">＋ 산신마루 버스 만들기</button></div>
     </div>
     <details class="panel bus-guide" id="busGuide" hidden></details>
+    <div class="panel raid" id="raidBox"></div>
     <div class="panel bus-form" id="busForm" hidden>
       <div class="bf-row"><span class="bf-l">종류</span>
         <div class="seg" id="bfMode"><button data-v="drive" class="on">🚌 내가 기사</button><button data-v="need">🙋 기사 구해요</button></div></div>
       <div class="bf-row" id="bfStageRow" hidden><span class="bf-l">단계</span><select id="bfStage" aria-label="단계"></select></div>
       <div class="bf-row"><span class="bf-l">출발</span><input type="date" id="bfDate"><input type="time" id="bfTime" step="300"></div>
       <div class="bf-row"><span class="bf-l">인원</span><span class="hint" style="font-size:13px">총 4명 · 기사가 2명 이상이어도 돼요</span></div>
+      <div class="bf-row" id="bfAtkRow" hidden><span class="bf-l">내 공격력</span><input type="text" id="bfAtk" inputmode="numeric" maxlength="9" placeholder="예) 52000"><span class="hint" id="bfAtkNeed" style="font-size:13px"></span></div>
       <div class="bf-row" id="bfCpRow" hidden><span class="bf-l">내 전투력</span><input type="text" id="bfCp" inputmode="numeric" maxlength="12" placeholder="예) 523000"></div>
       <div class="bf-row"><span class="bf-l">메모</span><input type="text" id="bfMemo" maxlength="40" placeholder="선택 · 예) 초보 환영, 보이스 가능"></div>
       <div class="bf-foot"><button id="bfCancel">취소</button><button class="primary" id="bfCreate">버스 출발 등록</button></div>
@@ -974,7 +1008,8 @@ function guideCard(id, g, title, lsKey){
 function renderAll(){
   $('brand').innerHTML = `${esc(guildName())}<span>출석부</span>`;
   document.title = `${guildName()} 출석부`;
-  renderHome(); renderAttendance(); renderDist(); renderHist(); renderFab(); busLabels(); renderPushBtn(); renderBusGuide();
+  renderHome(); renderAttendance(); renderDist(); renderHist(); renderFab(); busLabels(); renderPushBtn(); renderBusGuide(); renderRaid();
+  if(meGet() && !BUS.started) busOpen();   // 닉네임을 고른 사람은 어느 탭에서든 파티 매칭 팝업을 받게 미리 연결
 }
 
 /* ---------- 라우팅 ---------- */
@@ -1035,11 +1070,20 @@ const FB_VER = '10.12.2';
 const BUS_DUNGEON = {id:'ss', name:'산신마루'};   // 버스 던전은 하나 (이름·단계는 출석체크 파일에서 바꿈 → S.bus)
 const busName = () => (S && S.bus && S.bus.name) || BUS_DUNGEON.name;
 const busStages = () => { const b = (S && S.bus) || {}; if(b.min==null || b.max==null) return []; const out = []; for(let i=+b.min; i<=+b.max && out.length<=50; i++) out.push(i); return out; };
+// 트라이 기준: 출석체크 파일에서 단계별 최소 공격력을 정함 (S.bus.atk = {"5": 50000, ...})
+const atkNeed = st => { const a = (S && S.bus && S.bus.atk) || {}; return st!=='' && st!=null ? (+a[String(st)]||0) : 0; };
+const stageOf = b => { const m = /(\d+)\s*단계/.exec(b.title||''); return m ? m[1] : ''; };
+const atkGet = ()=>{ try{ return localStorage.getItem('guild-atk')||''; }catch(e){ return ''; } };
+const atkSet = n=>{ try{ localStorage.setItem('guild-atk', String(n)); }catch(e){} };
+const atkParse = v=>{ const n = parseInt(String(v||'').replace(/[^0-9]/g,''),10); return n>0 && n<1e9 ? n : 0; };
+function bfAtkHint(){ const st = busStages().length ? $('bfStage').value : '', n = atkNeed(st);
+  $('bfAtkNeed').textContent = n ? `${st}단계는 공격력 ${n.toLocaleString('ko-KR')} 이상` : ''; }
 function busLabels(){
   $('btnNewBus').textContent = `＋ ${busName()} 버스 만들기`;
   const st = busStages(), sel = $('bfStage'); $('bfStageRow').hidden = !st.length;
   if(st.length){ let last = ''; try{ last = localStorage.getItem('guild-bus-stage')||''; }catch(e){}
-    sel.innerHTML = st.map(n=>`<option value="${n}"${String(n)===last?' selected':''}>${n}단계</option>`).join(''); }
+    sel.innerHTML = st.map(n=>{ const a = atkNeed(n); return `<option value="${n}"${String(n)===last?' selected':''}>${n}단계${a?` (공격력 ${cpShort(a)}↑)`:''}</option>`; }).join(''); }
+  bfAtkHint();
 }
 const BUS_KEEP_MS = 15*60e3;   // 출발 15분 뒤 삭제
 const BUS_CAP = 4;   // 총 4명 (기사·승객 합쳐서, 기사는 여러 명 가능)
@@ -1087,8 +1131,9 @@ async function busOpen(){
     const fb = await fbConnect(); BUS.uid = fb.uid; BUS.db = fb.db;
     const cutoff = new Date(Date.now() - 24*3600e3);
     BUS.unsub = BUS.db.collection('buses').where('time','>=',cutoff).orderBy('time').onSnapshot(snap=>{
-      BUS.list = snap.docs.map(d=>({id:d.id, ...d.data()})); busMsg(''); renderBuses(); cleanupBuses();
+      BUS.list = snap.docs.map(d=>({id:d.id, ...d.data()})); busMsg(''); renderBuses(); cleanupBuses(); checkMatched();
     }, busErr);
+    RAID.unsub = BUS.db.collection('raidQueue').onSnapshot(snap=>{ RAID.list = snap.docs.map(d=>({id:d.id, ...d.data()})); renderRaid(); }, ()=>{});
   }catch(e){ BUS.started = false; busErr(e); }
 }
 function cleanupBuses(){   // 출발 시간이 한참 지난 버스는 보는 사람이 대신 정리 (규칙에서 허용)
@@ -1110,7 +1155,25 @@ function renderBuses(){
   const me = meGet(), lim = Date.now() - BUS_KEEP_MS;
   const list = BUS.list.filter(b=>b.time && b.time.toDate() >= new Date(lim));
   if(!list.length){ $('busList').innerHTML = `<div class="panel card bus-empty"><div class="empty">아직 운행 중인 버스가 없어요. <b>＋ ${esc(busName())} 버스 만들기</b>로 첫 버스를 띄워 보세요!</div></div>`; return; }
-  $('busList').innerHTML = list.map(b=>{
+  $('busList').innerHTML = list.map(b=> b.kind==='try' ? tryCard(b, me) : busCard(b, me)).join('');
+}
+// ⚔ 트라이 파티 카드: 기사 없이 모두 같이 · 단계 기준 공격력과 파티 평균을 보여 줌
+function tryCard(b, me){
+  const d = b.time.toDate(), riders = b.riders||[], cap = b.seats||BUS_CAP, cnt = riders.length, full = cnt >= cap, on = me && riders.includes(me);
+  const atk = b.atk||{}, vals = riders.map(n=>+atk[n]||0).filter(Boolean), avg = vals.length ? Math.round(vals.reduce((a,c)=>a+c,0)/vals.length) : 0;
+  const need = atkNeed(stageOf(b));
+  const seat = n => { const v = +atk[n]||0, h = v ? `<em>⚔ ${cpShort(v)}</em>` : '', tt = esc(n) + (v ? ` · 공격력 ${v.toLocaleString('ko-KR')}` : '');
+    return n===me ? `<button class="seat tseat f me" data-leave="${b.id}" title="${tt} · 눌러서 빠지기">${esc(n)}${h}</button>` : `<div class="seat tseat f" title="${tt}">${esc(n)}${h}</div>`; };
+  const seats = [...riders.map(seat), ...Array.from({length:Math.max(0, cap-cnt)}, ()=>`<button class="seat" data-join="${b.id}" title="눌러서 참가">빈자리</button>`)].join('');
+  const act = on ? `<button class="ride off" data-leave="${b.id}">빠지기</button>`
+            : full ? `<button class="ride" disabled>모집 완료</button>` : `<button class="ride primary" data-join="${b.id}">참가하기 (${cnt}/${cap})</button>`;
+  return `<div class="panel bus${full?' full':''}"><div class="bus-h"><span class="try-badge">⚔ 트라이</span><span class="dg" style="${dgStyle(b.dungeon)}">${esc(b.title)}</span><span class="when">${fmtWhen(d)}</span><span class="rel">${relTime(d)}</span></div>
+    ${(!cnt && b.emptyAt) ? `<div class="bus-gone">⏳ 아무도 없어서 곧 사라져요</div>` : ''}
+    <div class="try-info">${need ? `<span class="need-atk">공격력 ${need.toLocaleString('ko-KR')} 이상</span>` : '<span class="hint">공격력 제한 없음</span>'}${avg ? `<span class="avg">파티 평균 ⚔ ${cpShort(avg)}</span>` : ''}</div>
+    <div class="seats">${seats}</div>${b.memo?`<div class="bus-memo">💬 ${esc(b.memo)}</div>`:''}
+    <div class="bus-a">${act}${b.owner===BUS.uid?`<button class="del" data-del="${b.id}" title="삭제">삭제</button>`:''}</div></div>`;
+}
+function busCard(b, me){ return (()=>{
     const d = b.time.toDate(), {drivers, riders, cap} = busNorm(b), cnt = drivers.length + riders.length, full = cnt >= cap;
     const on = me && (drivers.includes(me) || riders.includes(me));
     const dSeat = n => n===me ? `<button class="seat dseat f me" data-leave="${b.id}" title="${esc(n)} · 눌러서 하차"><i>기사</i>${esc(n)}</button>` : `<div class="seat dseat f" title="${esc(n)} (기사)"><i>기사</i>${esc(n)}</div>`;
@@ -1126,7 +1189,7 @@ function renderBuses(){
       ${(!cnt && b.emptyAt) ? `<div class="bus-gone">⏳ 아무도 없어서 곧 사라져요${b.emptyAt.toDate?` (${Math.max(0,Math.ceil((b.emptyAt.toDate().getTime()+EMPTY_WAIT_MS-Date.now())/1000))}초)`:''}</div>` : ''}
       <div class="bus-drv">${drv}</div><div class="seats">${seats}</div>${b.memo?`<div class="bus-memo">💬 ${esc(b.memo)}</div>`:''}
       <div class="bus-a">${ride}${b.owner===BUS.uid?`<button class="del" data-del="${b.id}" title="버스 삭제">삭제</button>`:''}</div></div>`;
-  }).join('');
+  })();
 }
 // 전투력: 숫자만, 이 기기에 기억
 const cpParse = v=>{ const n = parseInt(String(v||'').replace(/[^0-9]/g,''),10); return n>0 && n<1e12 ? n : 0; };
@@ -1146,7 +1209,8 @@ async function mutateBus(id, fn){
     if(!r) return null;
     if(r.drivers.length + r.riders.length > n.cap) throw {msg:'자리가 꽉 찼어요'};
     const cp = {}; r.riders.forEach(x=>{ const v = (r.cp && r.cp[x]) || (d.cp||{})[x]; if(v) cp[x] = v; });   // 승객 것만 남김
-    const patch = {riders:r.riders, drivers:r.drivers, cp};
+    const patch = d.kind==='try' ? {riders:r.riders, drivers:[]} : {riders:r.riders, drivers:r.drivers, cp};
+    if(d.kind==='try'){ const atk = {}; r.riders.forEach(x=>{ const v = (r.atk && r.atk[x]) || (d.atk||{})[x]; if(v) atk[x] = v; }); patch.atk = atk; }
     if('driver' in d) patch.driver = '';   // 예전 버스: 한 명 기사 칸은 비우고 drivers 목록으로
     if(!r.drivers.length && !r.riders.length) patch.emptyAt = firebase.firestore.FieldValue.serverTimestamp();
     else if(d.emptyAt) patch.emptyAt = null;
@@ -1155,12 +1219,21 @@ async function mutateBus(id, fn){
 }
 $('busList').addEventListener('click', async e=>{
   const b = e.target.closest('button'); if(!b || !BUS.db) return;
-  const id = b.dataset.drive||b.dataset.del||b.dataset.seat||b.dataset.leave; if(!id) return;
+  const id = b.dataset.drive||b.dataset.del||b.dataset.seat||b.dataset.leave||b.dataset.join; if(!id) return;
   const bus = BUS.list.find(x=>x.id===id); if(!bus) return;
   try{
     if(b.dataset.del!==undefined){ if(await busAsk('이 버스를 삭제할까요?')) { await BUS.db.collection('buses').doc(id).delete(); toast('버스를 삭제했어요'); } return; }
     const me = needMe(); if(!me) return;
     let pick = null, myCp = 0;
+    if(b.dataset.join!==undefined){   // 트라이 참가: 공격력 확인 → 기준 미달이면 안내
+      const need = atkNeed(stageOf(bus)), v = await atkSheet(me, need); if(!v) return;
+      const msg = await mutateBus(id, s=>{
+        if(s.riders.includes(me)) throw {msg:'이미 참가했어요'};
+        if(s.riders.length >= s.cap) throw {msg:'자리가 꽉 찼어요'};
+        return {drivers:[], riders:[...s.riders, me], atk:{[me]:v}, msg:'트라이 파티에 참가했어요! ⚔'};
+      });
+      if(msg) toast(msg); return;
+    }
     if(b.dataset.drive!==undefined) pick = 'driver';
     else if(b.dataset.seat!==undefined){ const r = await seatSheet(bus, me); if(!r) return; pick = r.pick; myCp = r.cp; }
     const msg = await mutateBus(id, s=>{
@@ -1202,14 +1275,133 @@ function seatSheet(bus, me){ return new Promise(res=>{
   };
   setTimeout(()=>{ const i=o.querySelector('#sheetCp'); if(i && !i.value) i.focus(); }, 50);
 }); }
+/* ---------- ⚔ 레이드 매칭: 공격력·가능 시간·단계를 등록해 두면 4명이 맞을 때 서버가 파티를 만들고 알림 ---------- */
+let RAID = {list:[], unsub:null};
+const RAID_CAP = 4;
+const raidMine = () => RAID.list.find(x=>x.name===meGet());
+const hh = h => h>=24 ? `다음날 ${h-24}시` : `${h}시`;
+function slotText(sl){ const s = sl.s.toDate ? sl.s.toDate() : new Date(sl.s), e = sl.e.toDate ? sl.e.toDate() : new Date(sl.e);
+  const eh = e.getHours() + (e.getDate()!==s.getDate() ? 24 : 0);
+  return `${s.getMonth()+1}/${s.getDate()}(${KDAY[s.getDay()]}) ${s.getHours()}~${eh>=24?eh-24+'시(새벽)':eh+'시'}`; }
+function renderRaid(){
+  const box = $('raidBox'); if(!box) return;
+  const st = busStages(), me = meGet(), mine = raidMine(), now = Date.now();
+  const live = RAID.list.filter(x=>x.until && x.until.toDate() > now);
+  const rows = (st.length ? st : [...new Set(live.flatMap(x=>x.stages||[]))]).slice().sort((a,b)=>b-a).map(n=>{
+    const who = live.filter(x=>(x.stages||[]).includes(n)), c = who.length, need = atkNeed(n);
+    return `<div class="raid-st"><span class="lv">${n}단계</span><span class="bar">${Array.from({length:RAID_CAP},(_,i)=>`<i class="${i<c?'on':''}"></i>`).join('')}</span>
+      <b>${c}명 대기</b>${need?`<span class="hint">⚔ ${cpShort(need)}↑</span>`:''}<span class="who">${me && who.some(x=>x.name===me) ? `✅ ${esc(me)} 대기 중` : ''}</span></div>`; }).join('');
+  const meRow = !me ? `<div class="raid-me">위에서 <b>내 닉네임</b>을 고르면 등록할 수 있어요</div>`
+    : mine ? `<div class="raid-me"><span>✅ <b>등록됨</b> · ${(mine.stages||[]).slice().sort((a,b)=>b-a).map(n=>n+'단계').join('·')} · ⚔ ${cpShort(mine.atk)}<br><span class="hint">${(mine.slots||[]).map(slotText).join(' / ')}</span></span>
+        <span class="sp"><button data-raid="edit">수정</button><button data-raid="del">등록 취소</button></span></div>`
+    : `<button class="primary" data-raid="new">⚔ 레이드 등록하기</button>`;
+  box.innerHTML = `<div class="raid-h"><h3>⚔ 파티 매칭 · ${esc(busName())}</h3><span class="hint">공격력·가능 시간·단계를 등록해 두면 같은 시간에 ${RAID_CAP}명이 맞는 순간 파티가 자동으로 만들어지고 알림이 가요</span></div>
+    ${rows ? `<div class="raid-q">${rows}</div>` : ''}${meRow}`;
+}
+$('raidBox').addEventListener('click', async e=>{
+  const b = e.target.closest('[data-raid]'); if(!b) return;
+  const me = needMe(); if(!me) return;
+  if(!BUS.db) return toast('아직 연결 중이에요. 잠시 후 다시 눌러 주세요');
+  if(b.dataset.raid==='del'){ if(!await busAsk('레이드 등록을 취소할까요?')) return;
+    try{ await BUS.db.collection('raidQueue').doc(me).delete(); toast('등록을 취소했어요'); }catch(err){ busErr(err); } return; }
+  raidSheet(me, raidMine());
+});
+function raidSheet(me, cur){
+  const st = busStages(); if(!st.length) return toast('관리자가 아직 레이드 단계를 정하지 않았어요');
+  const days = Array.from({length:7},(_,i)=>{ const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+i); return d; });
+  const dayOpts = sel => days.map(d=>`<option value="${isoDay(d)}"${isoDay(d)===sel?' selected':''}>${d.getMonth()+1}/${d.getDate()}(${KDAY[d.getDay()]})${isoDay(d)===isoDay(new Date())?' 오늘':''}</option>`).join('');
+  const fromOpts = h => Array.from({length:24},(_,i)=>`<option value="${i}"${i===h?' selected':''}>${i}시</option>`).join('');
+  const toOpts = (f,h) => Array.from({length:Math.min(26,f+8)-f},(_,i)=>f+1+i).map(v=>`<option value="${v}"${v===h?' selected':''}>${hh(v)}</option>`).join('');
+  const slotRow = (day, f, t) => `<div class="rs-slot"><select class="rd">${dayOpts(day)}</select><select class="rf">${fromOpts(f)}</select> ~ <select class="rt">${toOpts(f,t)}</select><button type="button" class="rx" title="이 시간대 빼기">✕</button></div>`;
+  const init = cur && cur.slots && cur.slots.length ? cur.slots.filter(x=>x.e.toDate()>new Date()).map(x=>{ const s=x.s.toDate(), e=x.e.toDate(); return [isoDay(s), s.getHours(), e.getHours()+(isoDay(e)!==isoDay(s)?24:0)]; }) : [];
+  if(!init.length){ const n = new Date(); init.push([isoDay(n), Math.max(20, Math.min(23, n.getHours()+1)), Math.max(20, Math.min(23, n.getHours()+1))+3]); }
+  const o = document.createElement('div'); o.className='overlay';
+  o.innerHTML = `<div class="modal panel sheet raid-sheet"><div class="m-head"><h2>⚔ ${esc(me)}님 레이드 등록</h2></div><div class="m-body">
+    <div class="cp-in"><label for="rsAtk">⚔ 내 공격력</label><input type="text" id="rsAtk" inputmode="numeric" maxlength="9" placeholder="숫자만" value="${esc(cur ? String(cur.atk) : atkGet())}"></div>
+    <div class="lbl2">갈 수 있는 단계 <span class="hint">(여러 개 고를 수 있어요)</span></div><div class="rs-st" id="rsSt"></div>
+    <div class="lbl2">가능한 시간대 <span class="hint">(파티는 이 안에서 1시간 이상 겹치는 시간에 만들어져요)</span></div><div id="rsSlots">${init.map(x=>slotRow(...x)).join('')}</div>
+    <button type="button" id="rsAdd">＋ 시간대 추가</button>
+    <button class="pick" data-p="ok"><span>⚔</span><b>${cur?'수정 저장':'등록하기'}</b><small>${RAID_CAP}명이 맞으면 파티가 만들어지고 알림이 가요</small></button>
+    <button class="pick-cancel" data-p="">취소</button></div></div>`;
+  document.body.appendChild(o);
+  const picked = new Set((cur && cur.stages) || []);
+  const drawSt = ()=>{ const a = atkParse(o.querySelector('#rsAtk').value);
+    o.querySelector('#rsSt').innerHTML = st.slice().sort((x,y)=>y-x).map(n=>{ const need = atkNeed(n), dis = need && (!a || a < need); if(dis) picked.delete(n);
+      return `<label class="${dis?'dis':''}"><input type="checkbox" value="${n}"${picked.has(n)?' checked':''}${dis?' disabled':''}>${n}단계${need?` <span class="hint">${cpShort(need)}↑</span>`:''}</label>`; }).join(''); };
+  drawSt();
+  o.querySelector('#rsAtk').addEventListener('input', drawSt);
+  o.querySelector('#rsSt').addEventListener('change', e=>{ const n = +e.target.value; e.target.checked ? picked.add(n) : picked.delete(n); });
+  o.querySelector('#rsSlots').addEventListener('change', e=>{ if(!e.target.classList.contains('rf')) return;
+    const row = e.target.closest('.rs-slot'), f = +e.target.value, t = row.querySelector('.rt'); t.innerHTML = toOpts(f, Math.max(f+1, Math.min(+t.value, f+8))); });
+  o.querySelector('#rsSlots').addEventListener('click', e=>{ if(e.target.classList.contains('rx')){ if(o.querySelectorAll('.rs-slot').length>1) e.target.closest('.rs-slot').remove(); else toast('시간대는 하나 이상 있어야 해요'); } });
+  o.querySelector('#rsAdd').onclick = ()=>{ if(o.querySelectorAll('.rs-slot').length>=7) return toast('시간대는 7개까지예요');
+    const last = [...o.querySelectorAll('.rs-slot')].pop(), d = new Date(last.querySelector('.rd').value+'T00:00'); d.setDate(d.getDate()+1);
+    o.querySelector('#rsSlots').insertAdjacentHTML('beforeend', slotRow(isoDay(d) > isoDay(days[6]) ? isoDay(days[6]) : isoDay(d), +last.querySelector('.rf').value, +last.querySelector('.rt').value)); };
+  o.onclick = async e=>{
+    const t = e.target.closest('[data-p]');
+    if(e.target===o || (t && t.dataset.p==='')){ o.remove(); return; }
+    if(!t) return;
+    const atk = atkParse(o.querySelector('#rsAtk').value); if(!atk){ toast('공격력을 숫자로 적어 주세요'); return o.querySelector('#rsAtk').focus(); }
+    const stages = [...picked]; if(!stages.length) return toast('갈 수 있는 단계를 하나 이상 골라 주세요');
+    const now = Date.now(), slots = [...o.querySelectorAll('.rs-slot')].map(r=>{ const d = r.querySelector('.rd').value, f = +r.querySelector('.rf').value, h = +r.querySelector('.rt').value;
+      const s = new Date(d+'T00:00'); s.setHours(f); const en = new Date(d+'T00:00'); en.setHours(h); return {s, e:en}; }).filter(x=>x.e.getTime() - Math.max(x.s.getTime(), now) >= 60*60e3);
+    if(!slots.length) return toast('지금부터 1시간 이상 남은 시간대가 하나는 있어야 해요');
+    atkSet(atk); t.disabled = true;
+    try{
+      await BUS.db.collection('raidQueue').doc(me).set({ name:me, dg:busName().slice(0,20), atk, stages, slots,
+        until: new Date(Math.max(...slots.map(x=>x.e.getTime()))), owner:BUS.uid, created: (cur && cur.created) || firebase.firestore.FieldValue.serverTimestamp() });
+      o.remove(); toast(cur ? '수정했어요 ⚔' : `등록했어요! ${RAID_CAP}명이 맞으면 알려 드릴게요 ⚔`);
+      if(!pushOn() && S.push && S.push.vapid) setTimeout(()=> toast('🔔 알림을 켜 두면 파티가 만들어질 때 바로 알려 드려요'), 2500);
+    }catch(err){ t.disabled = false; o.remove(); busErr(err); }
+  };
+}
+// 내가 들어간 자동 매칭 파티가 새로 생기면 화면에서도 팝업 (한 번만)
+function checkMatched(){
+  const me = meGet(); if(!me) return;
+  let seen = []; try{ seen = JSON.parse(localStorage.getItem('guild-raid-seen')||'[]'); }catch(e){}
+  const b = BUS.list.find(x=>x.auto && (x.riders||[]).includes(me) && x.time && x.time.toDate() > Date.now() - BUS_KEEP_MS && !seen.includes(x.id));
+  if(!b || document.querySelector('.match-pop')) return;
+  seen = [...seen.slice(-30), b.id]; try{ localStorage.setItem('guild-raid-seen', JSON.stringify(seen)); }catch(e){}
+  const o = document.createElement('div'); o.className='overlay';
+  o.innerHTML = `<div class="modal panel sheet match-pop"><div class="m-body"><div class="big">🎉</div><h2 style="margin:0">레이드 파티가 만들어졌어요!</h2>
+    <p style="margin:0"><b>${esc(b.title)}</b> · ${fmtWhen(b.time.toDate())}</p>
+    <p class="hint" style="margin:0">${(b.riders||[]).map(n=>`${esc(n)}${(b.atk||{})[n]?` ⚔${cpShort(b.atk[n])}`:''}`).join(' · ')}</p>
+    <button class="primary" data-ok style="width:100%;margin-top:6px">확인</button></div></div>`;
+  document.body.appendChild(o);
+  o.onclick = e=>{ if(e.target===o || e.target.closest('[data-ok]')){ o.remove(); location.hash = '#bus'; } };
+}
+// 공격력 입력 창 (트라이 참가). 기준보다 낮으면 참가 불가
+function atkSheet(me, need){ return new Promise(res=>{
+  const o = document.createElement('div'); o.className='overlay';
+  o.innerHTML = `<div class="modal panel sheet"><div class="m-head"><h2>⚔ ${esc(me)}님, 트라이 참가</h2></div><div class="m-body">
+    <div class="cp-in"><label for="sheetAtk">⚔ 내 공격력</label><input type="text" id="sheetAtk" inputmode="numeric" maxlength="9" placeholder="숫자만" value="${esc(atkGet())}"></div>
+    <p class="hint" style="margin:0">${need ? `이 단계는 <b>공격력 ${need.toLocaleString('ko-KR')} 이상</b>만 참가할 수 있어요` : '이 단계는 공격력 제한이 없어요'}</p>
+    <button class="pick" data-p="ok"><span>⚔</span><b>참가하기</b><small>파티원에게 내 공격력이 보여요</small></button>
+    <button class="pick-cancel" data-p="">취소</button></div></div>`;
+  document.body.appendChild(o);
+  o.onclick = e=>{
+    const t = e.target.closest('[data-p]');
+    if(e.target===o || (t && t.dataset.p==='')){ o.remove(); return res(null); }
+    if(!t) return;
+    const v = atkParse(o.querySelector('#sheetAtk').value);
+    if(!v){ toast('공격력을 숫자로 적어 주세요'); o.querySelector('#sheetAtk').focus(); return; }
+    atkSet(v);
+    if(need && v < need){ toast(`공격력 ${need.toLocaleString('ko-KR')} 이상만 참가할 수 있어요`); return; }
+    o.remove(); res(v);
+  };
+  setTimeout(()=>{ const i=o.querySelector('#sheetAtk'); if(i && !i.value) i.focus(); }, 50);
+}); }
 function busAsk(msg){ return new Promise(res=>{ const o=document.createElement('div'); o.className='overlay';
   o.innerHTML=`<div class="modal panel" style="width:min(360px,100%)"><div class="m-body"><p style="margin:0">${esc(msg)}</p></div><div class="pop-foot"><button data-n>취소</button><button class="primary" data-y>삭제</button></div></div>`;
   document.body.appendChild(o); o.onclick=e=>{ if(e.target.dataset.y!==undefined){o.remove();res(true);} else if(e.target.dataset.n!==undefined||e.target===o){o.remove();res(false);} }; }); }
 // 내 닉네임
-['meSel','meSel2'].forEach(id=>$(id).addEventListener('change', e=>{ if(e.target.value){ meSet(e.target.value); toast(`${e.target.value}님 반가워요!`); } renderMe(); renderBuses(); renderAbs(); }));
+['meSel','meSel2'].forEach(id=>$(id).addEventListener('change', e=>{ if(e.target.value){ meSet(e.target.value); toast(`${e.target.value}님 반가워요!`); pushNameSync(); } renderMe(); renderBuses(); renderAbs(); renderRaid(); }));
 // 버스 만들기 폼
 function segPick(box, key, cb){ $(box).addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; $(box).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); BUS[key]=b.dataset.v; cb&&cb(); }); }
-segPick('bfMode','mode', ()=>{ $('bfCpRow').hidden = BUS.mode!=='need'; if(BUS.mode==='need'){ $('bfCp').value = cpGet(); } });
+segPick('bfMode','mode', ()=>{ $('bfCpRow').hidden = BUS.mode!=='need'; if(BUS.mode==='need'){ $('bfCp').value = cpGet(); }
+  $('bfAtkRow').hidden = BUS.mode!=='try'; if(BUS.mode==='try'){ $('bfAtk').value = atkGet(); bfAtkHint(); }
+  $('bfCreate').textContent = BUS.mode==='try' ? '트라이 파티 모집' : '버스 출발 등록'; });
+$('bfStage').addEventListener('change', bfAtkHint);
 $('btnNewBus').addEventListener('click', ()=>{
   if(!needMe()) return;
   const d = new Date(Date.now()+30*60e3); d.setMinutes(Math.ceil(d.getMinutes()/10)*10,0,0);
@@ -1225,17 +1417,23 @@ $('bfCreate').addEventListener('click', async ()=>{
   const title = (busName() + (st ? ` ${st}단계` : '')).slice(0,30);
   if(!$('bfDate').value || !$('bfTime').value) return toast('출발 날짜와 시간을 골라 주세요');
   const time = new Date(`${$('bfDate').value}T${$('bfTime').value}:00`);
-  let cpNew = 0;
+  let cpNew = 0, atkNew = 0;
+  if(BUS.mode==='try'){ atkNew = atkParse($('bfAtk').value); if(!atkNew) return toast('내 공격력을 숫자로 적어 주세요'); atkSet(atkNew);
+    const need = atkNeed(st); if(need && atkNew < need) return toast(`${st}단계는 공격력 ${need.toLocaleString('ko-KR')} 이상만 모집할 수 있어요`); }
   if(BUS.mode==='need'){ cpNew = cpParse($('bfCp').value); if(!cpNew) return toast('내 전투력을 숫자로 적어 주세요'); cpSet(cpNew); }
   if(time < new Date(Date.now()-5*60e3)) return toast('이미 지난 시간이에요');
   const b = $('bfCreate'); b.disabled = true;
   try{
-    await BUS.db.collection('buses').add({
+    if(BUS.mode==='try') await BUS.db.collection('buses').add({
+      kind:'try', dungeon:BUS_DUNGEON.id, title, time, seats:BUS_CAP, memo:$('bfMemo').value.trim().slice(0,40),
+      drivers:[], riders:[me], atk:{[me]:atkNew}, owner:BUS.uid, created:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    else await BUS.db.collection('buses').add({
       dungeon:BUS_DUNGEON.id, title, time, seats:BUS_CAP, memo:$('bfMemo').value.trim().slice(0,40),
       drivers: BUS.mode==='drive' ? [me] : [], riders: BUS.mode==='drive' ? [] : [me], cp: BUS.mode==='drive' ? {} : {[me]: cpNew},
       owner:BUS.uid, created:firebase.firestore.FieldValue.serverTimestamp()
     });
-    toast(BUS.mode==='drive' ? '버스를 띄웠어요! 🚌' : '기사님을 기다려요 🙋'); $('bfMemo').value=''; $('bfCancel').onclick();
+    toast(BUS.mode==='drive' ? '버스를 띄웠어요! 🚌' : BUS.mode==='try' ? '트라이 파티를 모집해요! ⚔' : '기사님을 기다려요 🙋'); $('bfMemo').value=''; $('bfCancel').onclick();
   }catch(err){ busErr(err); }
   b.disabled = false;
 });
@@ -1449,7 +1647,9 @@ const pushSet = v => { try{ v ? localStorage.setItem(PUSH_LS, v) : localStorage.
 const KINDS_LS = 'guild-push-kinds', SNOOZE_LS = 'guild-push-later';
 const PUSH_KINDS = [['notice','📢 새 공지'],['attendance','📋 출석부 업데이트'],['bus','🚌 버스 등록']];
 const pushKinds = () => { try{ return Object.assign({notice:true, attendance:true, bus:true}, JSON.parse(localStorage.getItem(KINDS_LS)||'{}')); }catch(e){ return {notice:true, attendance:true, bus:true}; } };
-const tokDoc = (token, kinds) => ({token, kinds, created: firebase.firestore.FieldValue.serverTimestamp(), ua: navigator.userAgent.slice(0,120)});
+const tokDoc = (token, kinds) => ({token, kinds, name: meGet().slice(0,30), created: firebase.firestore.FieldValue.serverTimestamp(), ua: navigator.userAgent.slice(0,120)});
+// 닉네임을 바꾸면 이 기기의 알림 등록에도 반영 (레이드 매칭 알림은 닉네임으로 보냄)
+async function pushNameSync(){ if(!pushOn()) return; try{ const {fb} = await pushMessaging(); await fb.db.collection('pushTokens').doc(pushTok()).set(tokDoc(pushTok(), pushKinds())); }catch(e){} }
 const pushOn = () => !!pushTok() && typeof Notification!=='undefined' && Notification.permission==='granted';
 function renderPushBtn(){
   const p = (S && S.push) || {}, b = $('btnPush');
