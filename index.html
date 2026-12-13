@@ -635,6 +635,7 @@ footer{padding-block:0 30px;color:var(--muted);font-size:12px;text-align:center}
       <div class="tb-right"><button class="primary" id="btnNewBus">＋ 산신마루 버스 만들기</button></div>
     </div>
     <details class="panel bus-guide" id="busGuide" hidden></details>
+    <details class="panel bus-guide" id="raidGuide" hidden></details>
     <div class="panel raid" id="raidBox"></div>
     <div class="panel bus-form" id="busForm" hidden>
       <div class="bf-row"><span class="bf-l">종류</span>
@@ -994,16 +995,15 @@ function renderShop(){
   $('v-shop').innerHTML = h;
 }
 /* ---------- 버스 이용 방법 카드 (출석체크 파일 ⓘ 공지 설정에서 수정) ---------- */
-function renderBusGuide(){ guideCard('busGuide', S.busGuide, '버스 이용 방법', 'guild-busguide-closed'); guideCard('awayGuide', S.awayGuide, '부재·주차 이용 방법', 'guild-awayguide-closed'); }
+function renderBusGuide(){ guideCard('busGuide', S.busGuide, '버스 이용 방법', 'guild-busguide-closed'); guideCard('raidGuide', S.raidGuide, '레이드 자동 매칭 이용 방법', 'guild-raidguide-closed'); guideCard('awayGuide', S.awayGuide, '부재·주차 이용 방법', 'guild-awayguide-closed'); }
 function guideCard(id, g, title, lsKey){
   const el = $(id), steps = ((g||{}).steps||[]).filter(x=>x.img||x.text);
   if(!steps.length){ el.hidden = true; return; }
-  let closed = false; try{ closed = localStorage.getItem(lsKey)==='1'; }catch(e){}
   el.innerHTML = `<summary>📖 ${title} <span class="hint">${steps.length}단계</span></summary>
     <ol class="bg-list">${steps.map((x,i)=>`<li>${x.img?`<a href="${esc(x.img)}" target="_blank" rel="noopener" title="크게 보기"><img src="${esc(x.img)}" alt="${i+1}단계" loading="lazy"></a>`:''}
       ${x.text?`<div class="bg-t"><span class="bg-n">${i+1}</span><span>${esc(x.text)}</span></div>`:`<div class="bg-t"><span class="bg-n">${i+1}</span></div>`}</li>`).join('')}</ol>`;
-  el.open = !closed; el.hidden = false;
-  if(!el._t){ el._t = 1; el.addEventListener('toggle', ()=>{ try{ localStorage.setItem(lsKey, el.open?'0':'1'); }catch(e){} }); }
+  if(!el._t){ el._t = 1; el.open = false; }   // 처음엔 항상 접힌 상태 (제목 한 줄만) · 눌러서 펼침
+  el.hidden = false;
 }
 function renderAll(){
   $('brand').innerHTML = `${esc(guildName())}<span>출석부</span>`;
@@ -1278,6 +1278,7 @@ function seatSheet(bus, me){ return new Promise(res=>{
 /* ---------- ⚔ 레이드 매칭: 공격력·가능 시간·단계를 등록해 두면 4명이 맞을 때 서버가 파티를 만들고 알림 ---------- */
 let RAID = {list:[], unsub:null};
 const RAID_CAP = 4;
+const raidOverlap = () => { const n = +((S && S.bus && S.bus.overlap) || 15); return n>=5 && n<=240 ? n : 15; };   // 몇 분 이상 겹쳐야 매칭 (출석체크 파일에서 바꿈)
 const raidMine = () => RAID.list.find(x=>x.name===meGet());
 const hh = h => h>=24 ? `다음날 ${h-24}시` : `${h}시`;
 function slotText(sl){ const s = sl.s.toDate ? sl.s.toDate() : new Date(sl.s), e = sl.e.toDate ? sl.e.toDate() : new Date(sl.e);
@@ -1319,7 +1320,7 @@ function raidSheet(me, cur){
   o.innerHTML = `<div class="modal panel sheet raid-sheet"><div class="m-head"><h2>⚔ ${esc(me)}님 레이드 등록</h2></div><div class="m-body">
     <div class="cp-in"><label for="rsAtk">⚔ 내 공격력</label><input type="text" id="rsAtk" inputmode="numeric" maxlength="9" placeholder="숫자만" value="${esc(cur ? String(cur.atk) : atkGet())}"></div>
     <div class="lbl2">갈 수 있는 단계 <span class="hint">(여러 개 고를 수 있어요)</span></div><div class="rs-st" id="rsSt"></div>
-    <div class="lbl2">가능한 시간대 <span class="hint">(파티는 이 안에서 1시간 이상 겹치는 시간에 만들어져요)</span></div><div id="rsSlots">${init.map(x=>slotRow(...x)).join('')}</div>
+    <div class="lbl2">가능한 시간대 <span class="hint">(4명의 시간이 ${raidOverlap()}분 이상 겹치면 파티가 만들어져요)</span></div><div id="rsSlots">${init.map(x=>slotRow(...x)).join('')}</div>
     <button type="button" id="rsAdd">＋ 시간대 추가</button>
     <button class="pick" data-p="ok"><span>⚔</span><b>${cur?'수정 저장':'등록하기'}</b><small>${RAID_CAP}명이 맞으면 파티가 만들어지고 알림이 가요</small></button>
     <button class="pick-cancel" data-p="">취소</button></div></div>`;
@@ -1344,8 +1345,8 @@ function raidSheet(me, cur){
     const atk = atkParse(o.querySelector('#rsAtk').value); if(!atk){ toast('공격력을 숫자로 적어 주세요'); return o.querySelector('#rsAtk').focus(); }
     const stages = [...picked]; if(!stages.length) return toast('갈 수 있는 단계를 하나 이상 골라 주세요');
     const now = Date.now(), slots = [...o.querySelectorAll('.rs-slot')].map(r=>{ const d = r.querySelector('.rd').value, f = +r.querySelector('.rf').value, h = +r.querySelector('.rt').value;
-      const s = new Date(d+'T00:00'); s.setHours(f); const en = new Date(d+'T00:00'); en.setHours(h); return {s, e:en}; }).filter(x=>x.e.getTime() - Math.max(x.s.getTime(), now) >= 60*60e3);
-    if(!slots.length) return toast('지금부터 1시간 이상 남은 시간대가 하나는 있어야 해요');
+      const s = new Date(d+'T00:00'); s.setHours(f); const en = new Date(d+'T00:00'); en.setHours(h); return {s, e:en}; }).filter(x=>x.e.getTime() - Math.max(x.s.getTime(), now) >= raidOverlap()*60e3);
+    if(!slots.length) return toast(`지금부터 ${raidOverlap()}분 이상 남은 시간대가 하나는 있어야 해요`);
     atkSet(atk); t.disabled = true;
     try{
       await BUS.db.collection('raidQueue').doc(me).set({ name:me, dg:busName().slice(0,20), atk, stages, slots,
