@@ -1070,7 +1070,7 @@ const FB_VER = '10.12.2';
 const BUS_DUNGEON = {id:'ss', name:'산신마루'};   // 버스 던전은 하나 (이름·단계는 출석체크 파일에서 바꿈 → S.bus)
 const busName = () => (S && S.bus && S.bus.name) || BUS_DUNGEON.name;
 const busStages = () => { const b = (S && S.bus) || {}; if(b.min==null || b.max==null) return []; const out = []; for(let i=+b.min; i<=+b.max && out.length<=50; i++) out.push(i); return out; };
-// 트라이 기준: 출석체크 파일에서 단계별 최소 공격력을 정함 (S.bus.atk = {"5": 50000, ...})
+// 트라이 기준: 출석체크 파일에서 단계별 '파티 평균 공격력'을 정함 (개인 제한 없음, 4명 평균으로 판단) (S.bus.atk = {"5": 50000, ...})
 const atkNeed = st => { const a = (S && S.bus && S.bus.atk) || {}; return st!=='' && st!=null ? (+a[String(st)]||0) : 0; };
 const stageOf = b => { const m = /(\d+)\s*단계/.exec(b.title||''); return m ? m[1] : ''; };
 const atkGet = ()=>{ try{ return localStorage.getItem('guild-atk')||''; }catch(e){ return ''; } };
@@ -1082,7 +1082,7 @@ function busLabels(){
   $('btnNewBus').textContent = `＋ ${busName()} 버스 만들기`;
   const st = busStages(), sel = $('bfStage'); $('bfStageRow').hidden = !st.length;
   if(st.length){ let last = ''; try{ last = localStorage.getItem('guild-bus-stage')||''; }catch(e){}
-    sel.innerHTML = st.map(n=>{ const a = atkNeed(n); return `<option value="${n}"${String(n)===last?' selected':''}>${n}단계${a?` (공격력 ${cpShort(a)}↑)`:''}</option>`; }).join(''); }
+    sel.innerHTML = st.map(n=>`<option value="${n}"${String(n)===last?' selected':''}>${n}단계</option>`).join(''); }
   bfAtkHint();
 }
 const BUS_KEEP_MS = 15*60e3;   // 출발 15분 뒤 삭제
@@ -1169,7 +1169,7 @@ function tryCard(b, me){
             : full ? `<button class="ride" disabled>모집 완료</button>` : `<button class="ride primary" data-join="${b.id}">참가하기 (${cnt}/${cap})</button>`;
   return `<div class="panel bus${full?' full':''}"><div class="bus-h"><span class="try-badge">⚔ 트라이</span><span class="dg" style="${dgStyle(b.dungeon)}">${esc(b.title)}</span><span class="when">${fmtWhen(d)}</span><span class="rel">${relTime(d)}</span></div>
     ${(!cnt && b.emptyAt) ? `<div class="bus-gone">⏳ 아무도 없어서 곧 사라져요</div>` : ''}
-    <div class="try-info">${need ? `<span class="need-atk">공격력 ${need.toLocaleString('ko-KR')} 이상</span>` : '<span class="hint">공격력 제한 없음</span>'}${avg ? `<span class="avg">파티 평균 ⚔ ${cpShort(avg)}</span>` : ''}</div>
+    <div class="try-info">${need ? `<span class="need-atk">파티 평균 ${need.toLocaleString('ko-KR')} 이상</span>` : '<span class="hint">공격력 기준 없음</span>'}${avg ? `<span class="avg"${need?` style="color:${avg>=need?'#1e9e5a':'var(--warn)'}"`:''}>지금 평균 ⚔ ${cpShort(avg)}${need?(avg>=need?' ✓':' (부족)'):''}</span>` : ''}</div>
     <div class="seats">${seats}</div>${b.memo?`<div class="bus-memo">💬 ${esc(b.memo)}</div>`:''}
     <div class="bus-a">${act}${b.owner===BUS.uid?`<button class="del" data-del="${b.id}" title="삭제">삭제</button>`:''}</div></div>`;
 }
@@ -1226,7 +1226,7 @@ $('busList').addEventListener('click', async e=>{
     const me = needMe(); if(!me) return;
     let pick = null, myCp = 0;
     if(b.dataset.join!==undefined){   // 트라이 참가: 공격력 확인 → 기준 미달이면 안내
-      const need = atkNeed(stageOf(bus)), v = await atkSheet(me, need); if(!v) return;
+      const need = atkNeed(stageOf(bus)), v = await atkSheet(me, need, bus); if(!v) return;
       const msg = await mutateBus(id, s=>{
         if(s.riders.includes(me)) throw {msg:'이미 참가했어요'};
         if(s.riders.length >= s.cap) throw {msg:'자리가 꽉 찼어요'};
@@ -1291,7 +1291,7 @@ function renderRaid(){
   const rows = (st.length ? st : [...new Set(live.flatMap(x=>x.stages||[]))]).slice().sort((a,b)=>b-a).map(n=>{
     const who = live.filter(x=>(x.stages||[]).includes(n)), c = who.length, need = atkNeed(n);
     return `<div class="raid-st"><span class="lv">${n}단계</span><span class="bar">${Array.from({length:RAID_CAP},(_,i)=>`<i class="${i<c?'on':''}"></i>`).join('')}</span>
-      <b>${c}명 대기</b>${need?`<span class="hint">⚔ ${cpShort(need)}↑</span>`:''}<span class="who">${me && who.some(x=>x.name===me) ? `✅ ${esc(me)} 대기 중` : ''}</span></div>`; }).join('');
+      <b>${c}명 대기</b>${need?`<span class="hint">평균 ⚔ ${cpShort(need)}↑</span>`:''}<span class="who">${me && who.some(x=>x.name===me) ? `✅ ${esc(me)} 대기 중` : ''}</span></div>`; }).join('');
   const meRow = !me ? `<div class="raid-me">위에서 <b>내 닉네임</b>을 고르면 등록할 수 있어요</div>`
     : mine ? `<div class="raid-me"><span>✅ <b>등록됨</b> · ${(mine.stages||[]).slice().sort((a,b)=>b-a).map(n=>n+'단계').join('·')} · ⚔ ${cpShort(mine.atk)}<br><span class="hint">${(mine.slots||[]).map(slotText).join(' / ')}</span></span>
         <span class="sp"><button data-raid="edit">수정</button><button data-raid="del">등록 취소</button></span></div>`
@@ -1319,7 +1319,7 @@ function raidSheet(me, cur){
   const o = document.createElement('div'); o.className='overlay';
   o.innerHTML = `<div class="modal panel sheet raid-sheet"><div class="m-head"><h2>⚔ ${esc(me)}님 레이드 등록</h2></div><div class="m-body">
     <div class="cp-in"><label for="rsAtk">⚔ 내 공격력</label><input type="text" id="rsAtk" inputmode="numeric" maxlength="9" placeholder="숫자만" value="${esc(cur ? String(cur.atk) : atkGet())}"></div>
-    <div class="lbl2">갈 수 있는 단계 <span class="hint">(여러 개 고를 수 있어요)</span></div><div class="rs-st" id="rsSt"></div>
+    <div class="lbl2">갈 수 있는 단계 <span class="hint">(여러 개 OK · 4명 평균 공격력이 기준 이상이 되게 묶어 드려요)</span></div><div class="rs-st" id="rsSt"></div>
     <div class="lbl2">가능한 시간대 <span class="hint">(4명의 시간이 ${raidOverlap()}분 이상 겹치면 파티가 만들어져요)</span></div><div id="rsSlots">${init.map(x=>slotRow(...x)).join('')}</div>
     <button type="button" id="rsAdd">＋ 시간대 추가</button>
     <button class="pick" data-p="ok"><span>⚔</span><b>${cur?'수정 저장':'등록하기'}</b><small>${RAID_CAP}명이 맞으면 파티가 만들어지고 알림이 가요</small></button>
@@ -1327,8 +1327,8 @@ function raidSheet(me, cur){
   document.body.appendChild(o);
   const picked = new Set((cur && cur.stages) || []);
   const drawSt = ()=>{ const a = atkParse(o.querySelector('#rsAtk').value);
-    o.querySelector('#rsSt').innerHTML = st.slice().sort((x,y)=>y-x).map(n=>{ const need = atkNeed(n), dis = need && (!a || a < need); if(dis) picked.delete(n);
-      return `<label class="${dis?'dis':''}"><input type="checkbox" value="${n}"${picked.has(n)?' checked':''}${dis?' disabled':''}>${n}단계${need?` <span class="hint">${cpShort(need)}↑</span>`:''}</label>`; }).join(''); };
+    o.querySelector('#rsSt').innerHTML = st.slice().sort((x,y)=>y-x).map(n=>{ const need = atkNeed(n);
+      return `<label><input type="checkbox" value="${n}"${picked.has(n)?' checked':''}>${n}단계${need?` <span class="hint">평균 ${cpShort(need)}↑</span>`:''}</label>`; }).join(''); };
   drawSt();
   o.querySelector('#rsAtk').addEventListener('input', drawSt);
   o.querySelector('#rsSt').addEventListener('change', e=>{ const n = +e.target.value; e.target.checked ? picked.add(n) : picked.delete(n); });
@@ -1372,11 +1372,12 @@ function checkMatched(){
   o.onclick = e=>{ if(e.target===o || e.target.closest('[data-ok]')){ o.remove(); location.hash = '#bus'; } };
 }
 // 공격력 입력 창 (트라이 참가). 기준보다 낮으면 참가 불가
-function atkSheet(me, need){ return new Promise(res=>{
+function atkSheet(me, need, bus){ return new Promise(res=>{
+  const cur = bus ? (bus.riders||[]).map(n=>+(bus.atk||{})[n]||0).filter(Boolean) : [];
   const o = document.createElement('div'); o.className='overlay';
   o.innerHTML = `<div class="modal panel sheet"><div class="m-head"><h2>⚔ ${esc(me)}님, 트라이 참가</h2></div><div class="m-body">
     <div class="cp-in"><label for="sheetAtk">⚔ 내 공격력</label><input type="text" id="sheetAtk" inputmode="numeric" maxlength="9" placeholder="숫자만" value="${esc(atkGet())}"></div>
-    <p class="hint" style="margin:0">${need ? `이 단계는 <b>공격력 ${need.toLocaleString('ko-KR')} 이상</b>만 참가할 수 있어요` : '이 단계는 공격력 제한이 없어요'}</p>
+    <p class="hint" style="margin:0">${need ? `이 단계는 <b>파티 평균 공격력 ${need.toLocaleString('ko-KR')} 이상</b>이어야 해요 (나를 넣은 평균으로 확인)` : '이 단계는 공격력 기준이 없어요'}</p>
     <button class="pick" data-p="ok"><span>⚔</span><b>참가하기</b><small>파티원에게 내 공격력이 보여요</small></button>
     <button class="pick-cancel" data-p="">취소</button></div></div>`;
   document.body.appendChild(o);
@@ -1387,7 +1388,8 @@ function atkSheet(me, need){ return new Promise(res=>{
     const v = atkParse(o.querySelector('#sheetAtk').value);
     if(!v){ toast('공격력을 숫자로 적어 주세요'); o.querySelector('#sheetAtk').focus(); return; }
     atkSet(v);
-    if(need && v < need){ toast(`공격력 ${need.toLocaleString('ko-KR')} 이상만 참가할 수 있어요`); return; }
+    if(need){ const avg = Math.round([...cur, v].reduce((a,c)=>a+c,0)/(cur.length+1));
+      if(avg < need){ toast(`나를 넣으면 평균 ${avg.toLocaleString('ko-KR')} · 기준 ${need.toLocaleString('ko-KR')}보다 낮아요`); return; } }
     o.remove(); res(v);
   };
   setTimeout(()=>{ const i=o.querySelector('#sheetAtk'); if(i && !i.value) i.focus(); }, 50);
