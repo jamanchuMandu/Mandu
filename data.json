@@ -1,5 +1,5 @@
 {
- "budget": 16,
+ "budget": 17,
  "minOne": false,
  "events": [
   {
@@ -851,7 +851,7 @@
    "lock": true
   }
  ],
- "tokens": 31273,
+ "tokens": 31647,
  "popup": {
   "on": true,
   "title": "오픈 카톡 및 인게임 닉네임 일치화 안내",
