@@ -65,7 +65,7 @@ th{font-size:12px;color:var(--mut);font-weight:700}
 <div id="main" hidden>
   <div class="card">
     <h2>📢 연합 공지</h2>
-    <p class="hint">문파 이동 페이지 첫 화면 맨 위에 보여요. 문파별 공지는 각 문주·운영진이 자기 비밀번호로 써요.</p>
+    <p class="hint">연합 페이지 첫 화면 맨 위에 보여요. 문주·운영진도 자기 비밀번호로 들어와서 고칠 수 있고, 누가 언제 고쳤는지 수정 이력이 남아요.</p>
     <textarea id="naText" maxlength="2000" rows="5" style="width:100%;margin-top:8px;resize:vertical" placeholder="연합 전체에 알릴 내용"></textarea>
     <div class="row" style="justify-content:flex-end;margin-top:6px"><span class="small" id="naT" style="margin-right:auto"></span><button class="btn sm pri" id="naSave">연합 공지 저장</button></div>
   </div>
@@ -333,7 +333,7 @@ $('tdDel').addEventListener('click', async e=>{
 });
 /* ---- 연합 공지 ---- */
 $('naSave').addEventListener('click', async ()=>{ const t=$('naText').value.slice(0,2000);
-  try{ await adminBatch(bt=>bt.set(db.collection('allyNotice').doc('_ally'), {text:t, updated:FV.serverTimestamp(), by:'연합 관리자'})); toast('연합 공지를 저장했어요'); $('naText').blur(); }
+  try{ await adminBatch(bt=>{ bt.set(db.collection('allyNotice').doc('_ally'), {text:t, updated:FV.serverTimestamp(), by:'연합 관리자'}); bt.set(db.collection('allyNoticeLog').doc(), {nid:'_ally', text:t, by:'연합 관리자', at:FV.serverTimestamp()}); }); toast('연합 공지를 저장했어요'); $('naText').blur(); }
   catch(err){ console.warn(err); toast('저장하지 못했어요 · 최신 firestore.rules를 배포했는지 확인해 주세요'); } });
 
 /* ---- 문파 목록 (추가·이름 변경·색·삭제) ---- */

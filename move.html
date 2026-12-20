@@ -87,6 +87,13 @@ section.view{display:none}section.view.on{display:block}
 .ng{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--gc);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column}
 .ng h3{margin:0;font-size:16px;color:var(--gc);display:flex;align-items:center;gap:6px}
 .ng .t{font-size:12px;color:var(--mut);margin-left:auto;font-weight:400}
+.nlog{margin-top:10px;font-size:13px}
+.nlog summary{cursor:pointer;color:var(--mut);font-size:12px}
+.nlog ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;max-height:280px;overflow:auto}
+.nlog li{background:var(--soft);border-radius:10px;padding:6px 10px}
+.nlog li b{font-size:12px}.nlog li span{font-size:12px;color:var(--mut);margin-left:6px}
+.nlog li div{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px;color:var(--ink);font-size:13px;max-height:4.8em;overflow:hidden}
+.nlog li.open div{max-height:none}
 .ourtag{font-size:12px;font-weight:700;color:var(--ok);background:var(--ok2);border-radius:99px;padding:1px 8px}
 .ng textarea{min-height:140px;margin-top:8px}
 .ng .ed{display:flex;gap:6px;justify-content:flex-end;margin-top:8px;align-items:center}
@@ -223,7 +230,10 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--a);outline-offse
 <!-- ② 이동 신청 -->
 <!-- 📢 공지 (첫 화면) -->
 <section class="view on" id="v-notice">
-  <div class="card nall"><div class="row" style="align-items:center"><h2 style="flex:1 1 auto">📢 연합 공지</h2><span class="hint" id="nAllT" style="flex:0 0 auto"></span></div><div class="ntext" id="nAll"></div></div>
+  <div class="card nall"><div class="row" style="align-items:center"><h2 style="flex:1 1 auto">📢 연합 공지</h2><span class="hint" id="nAllT" style="flex:0 0 auto"></span><button class="btn" id="nAllEd" hidden style="flex:0 0 auto;min-height:36px;padding:6px 14px;font-size:13px">✏️ 수정</button></div>
+    <div class="ntext" id="nAll"></div>
+    <div id="nAllBox" hidden><textarea id="nAllText" maxlength="2000" style="margin-top:8px;min-height:140px"></textarea><div class="ed" style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px;align-items:center"><span id="nAllCnt" class="hint" style="margin-right:auto"></span><button class="btn" id="nAllCancel">취소</button><button class="btn pri" id="nAllSave">연합 공지 저장</button></div></div>
+    <div id="nAllLog"></div></div>
   <div class="ngrid" id="nGuilds"></div>
   <div class="card" id="nLogin" hidden>
     <h2 style="font-size:16px">✏️ 우리 문파 공지 쓰기 <span class="hint" style="font-weight:400">· 문주·운영진</span></h2>
@@ -342,6 +352,7 @@ db.collection('allyCfg').doc('main').onSnapshot(s=>{ CFG = Object.assign({sessio
 }, e=>console.warn(e));
 subRosters();
 db.collection('allyNotice').onSnapshot(s=>{ NOTICE={}; s.docs.forEach(d=>NOTICE[d.id]=d.data()); renderNotice(); }, e=>console.warn(e));
+db.collection('allyNoticeLog').orderBy('at','desc').limit(200).onSnapshot(s=>{ NLOG=s.docs.map(d=>d.data()); renderNotice(); }, e=>console.warn(e));
 db.collection('allyFinal').doc('main').onSnapshot(s=>{ FINAL = s.exists ? s.data() : null; renderQueues(); renderApply(); renderFinal(); }, e=>console.warn(e));
 db.collection('allyMove').onSnapshot(s=>{ MOVES = s.docs.map(d=>Object.assign({id:d.id}, d.data())); renderCards(); renderMy(); renderApply(); renderLead(); renderFinal(); }, e=>console.warn(e));
 }
@@ -519,31 +530,54 @@ $('queues').addEventListener('click', async e=>{
 });
 
 /* ---------- 📢 공지 ---------- */
-let NOTICE = {}, NEDIT = false;
+// 공지 저장 = 비밀번호 확인 + 공지 + 수정 이력 한 번에
+async function saveNotice(nid, text){
+  const bt=db.batch(), T=firebase.firestore.FieldValue.serverTimestamp(), by=`${nm(REG.g)} 문주·운영진`;
+  bt.set(db.collection('allyAuth').doc(REG.g), {pw:REGPW, at:T});
+  bt.set(db.collection('allyNotice').doc(nid), {text, updated:T, by, byg:REG.g});
+  bt.set(db.collection('allyNoticeLog').doc(), {nid, text, by, byg:REG.g, at:T});
+  await bt.commit();
+}
+let NOTICE = {}, NEDIT = false, NLOG = [], NALLED = false;
 function renderNotice(){
   const a = NOTICE['_ally'];
   $('nAll').textContent = a && a.text ? a.text : '아직 연합 공지가 없어요.'; $('nAll').className = 'ntext' + (a && a.text ? '' : ' empty');
-  $('nAllT').textContent = a && a.updated ? fmtT(a.updated) : '';
+  $('nAllT').textContent = a && a.updated ? `${fmtT(a.updated)}${a.by?' · '+a.by:''}` : '';
   const me = REGPW ? REG.g : null;
+  $('nAllEd').hidden = !me || NALLED; $('nAll').hidden = NALLED; $('nAllBox').hidden = !NALLED;
+  $('nAllLog').innerHTML = logHtml('_ally');
   if(NEDIT && document.activeElement && document.activeElement.id==='nEdit') return;   // 쓰는 중에는 다시 그리지 않음
   $('nGuilds').innerHTML = G.map(g=>{ const n = NOTICE[g.id], mine = me===g.id;
     return `<div class="ng" style="${gs(g.id)}"><h3>${esc(g.name)} 공지${mine?'<span class="ourtag">우리 문파</span>':''}<span class="t">${n&&n.updated?fmtT(n.updated):''}</span></h3>
       ${mine ? `<textarea id="nEdit" maxlength="2000" placeholder="${esc(g.name)} 문파원에게 알릴 내용을 적어 주세요">${esc(n&&n.text||'')}</textarea><div class="ed"><span id="nEditMsg">${(n&&n.text||'').length}/2000</span><button class="btn pri" id="nSave">공지 저장</button></div>`
-             : `<div class="ntext${n&&n.text?'':' empty'}">${n&&n.text?esc(n.text):'아직 공지가 없어요.'}</div>`}</div>`; }).join('');
+             : `<div class="ntext${n&&n.text?'':' empty'}">${n&&n.text?esc(n.text):'아직 공지가 없어요.'}</div>`}${logHtml(g.id)}</div>`; }).join('');
   $('nLogin').hidden = !!me;
 }
+// 수정 이력: 공지마다 최근 것부터 (누른 줄은 펼쳐서 전체 보기)
+function logHtml(nid){
+  const list = NLOG.filter(x=>x.nid===nid);
+  if(!list.length) return '';
+  return `<details class="nlog"><summary>수정 이력 ${list.length}건</summary><ol>${list.map(x=>{ const g=(x.byg&&GC[x.byg])||null;
+    return `<li data-nl><b style="color:${g?g.c:'var(--ink)'}">${esc(x.by||'')}</b><span>${fmtT(x.at)}</span><div>${x.text?esc(x.text):'(공지를 비움)'}</div></li>`; }).join('')}</ol></details>`;
+}
+document.addEventListener('click', e=>{ const li=e.target.closest('[data-nl]'); if(li) li.classList.toggle('open'); });
+document.addEventListener('input', e=>{ if(e.target.id==='nAllText'){ $('nAllCnt').textContent=`${e.target.value.length}/2000`; } });
 document.addEventListener('input', e=>{ if(e.target.id==='nEdit'){ NEDIT=true; const m=$('nEditMsg'); if(m) m.textContent=`${e.target.value.length}/2000`; } });
 document.addEventListener('click', async e=>{
   if(e.target.id==='nSave'){ const t=$('nEdit').value.slice(0,2000);
     if(!REGPW){ toast('비밀번호로 먼저 들어와 주세요'); return; }
     e.target.disabled=true;
-    try{ const bt=db.batch(), T=firebase.firestore.FieldValue.serverTimestamp();
-      bt.set(db.collection('allyAuth').doc(REG.g), {pw:REGPW, at:T});
-      bt.set(db.collection('allyNotice').doc(REG.g), {text:t, updated:T, by:`${nm(REG.g)} 문주·운영진`});
-      await bt.commit(); NEDIT=false; toast(`${nm(REG.g)} 공지를 저장했어요`); }
+    try{ await saveNotice(REG.g, t); NEDIT=false; toast(`${nm(REG.g)} 공지를 저장했어요`); }
     catch(err){ console.warn(err); toast(/permission/i.test(err.code||err.message||'')?'저장하지 못했어요 · 비밀번호가 바뀌었거나 서버 규칙 배포가 필요해요':'저장하지 못했어요'); }
     e.target.disabled=false;
   }
+  if(e.target.id==='nAllEd'){ const a=NOTICE['_ally']; $('nAllText').value = a&&a.text||''; $('nAllCnt').textContent=`${$('nAllText').value.length}/2000`; NALLED=true; renderNotice(); $('nAllText').focus(); }
+  if(e.target.id==='nAllCancel'){ NALLED=false; renderNotice(); }
+  if(e.target.id==='nAllSave'){ if(!REGPW){ toast('비밀번호로 먼저 들어와 주세요'); return; }
+    e.target.disabled=true;
+    try{ await saveNotice('_ally', $('nAllText').value.slice(0,2000)); NALLED=false; toast('연합 공지를 저장했어요'); renderNotice(); }
+    catch(err){ console.warn(err); toast(/permission/i.test(err.code||err.message||'')?'저장하지 못했어요 · 비밀번호가 바뀌었거나 서버 규칙 배포가 필요해요':'저장하지 못했어요'); }
+    e.target.disabled=false; }
   if(e.target.id==='nGo'){ const pw=$('nPw').value.trim(), m=$('nMsg'); if(!pw){ m.textContent='비밀번호를 넣어 주세요'; m.className='msg err'; return; }
     e.target.disabled=true; m.textContent='확인하는 중…'; m.className='msg';
     const hit = await leaderLogin(pw); e.target.disabled=false;
