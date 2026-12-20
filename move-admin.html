@@ -64,7 +64,12 @@ th{font-size:12px;color:var(--mut);font-weight:700}
 
 <div id="main" hidden>
   <div class="card">
-    <div class="row"><h2 style="margin-right:auto">문주 비밀번호</h2><button class="btn sm" id="logout">관리자 키 지우기</button></div>
+    <div class="row"><h2 style="margin-right:auto">문주 비밀번호</h2><button class="btn sm" id="akShow">관리자 키 바꾸기</button><button class="btn sm" id="logout">이 브라우저에서 관리자 키 지우기</button></div>
+    <div id="akBox" hidden style="margin:10px 0;padding:12px 14px;border-radius:14px;background:var(--soft)">
+      <p class="hint" style="margin-bottom:8px">새 관리자 키를 두 번 넣어 주세요 (6~40자, 띄어쓰기 없이). 바꾸면 예전 키는 바로 못 쓰고, 다른 기기에서도 새 키로 다시 들어와야 해요.</p>
+      <div class="row"><input type="password" id="ak1" placeholder="새 관리자 키" autocomplete="new-password" style="flex:1;min-width:160px"><input type="password" id="ak2" placeholder="한 번 더" autocomplete="new-password" style="flex:1;min-width:160px"><button class="btn sm pri" id="akSave">바꾸기</button></div>
+      <p class="hint" id="akMsg" style="margin-top:6px"></p>
+    </div>
     <p class="hint">문파마다 비밀번호를 만들어서 문주에게 전달하세요. 새로 만들면 예전 비밀번호는 바로 못 써요. 비밀번호는 서버에서 아무도 읽을 수 없어서, 여기 보이는 건 이 브라우저에 기억해 둔 것이에요.</p>
     <div class="keys" id="keys"></div>
   </div>
@@ -76,6 +81,12 @@ th{font-size:12px;color:var(--mut);font-weight:700}
     <p class="hint">문주가 ① 문파원 등록에 비밀번호를 넣은 뒤, 다시 묻지 않고 열어 두는 시간이에요. 0분이면 들어올 때마다 비밀번호를 넣어야 해요.</p>
     <div class="row" style="margin-top:10px"><input type="number" id="sessMin" min="0" max="1440" step="1" style="width:110px" aria-label="유지 시간(분)"><span>분</span>
       <div class="stb" id="sessPre"><button data-m="0">매번</button><button data-m="5">5분</button><button data-m="10">10분</button><button data-m="30">30분</button><button data-m="60">1시간</button></div><button class="btn sm pri" id="sessSave">저장</button><span class="small" id="sessNow"></span></div>
+  </div>
+  <div class="card" style="border:2px solid var(--ok)">
+    <h2>이동 확정</h2>
+    <p class="hint">문주·운영진이 "이동 확정"을 누르면 신청이 마감되고 ④ 최종 결과가 고정돼요. 게임에서 실제로 옮긴 뒤 "명단에 반영"을 누르면 세 문파 명단이 최종 명단으로 바뀌어요.</p>
+    <div id="finState" style="margin:10px 0" class="small"></div>
+    <div class="row"><button class="btn sm pri" id="finApply">명단에 반영</button><button class="btn sm" id="finReopen">확정 취소 (다시 열기)</button><button class="btn sm danger" id="finNew">새 이동 신청 시작 (전부 비우기)</button></div>
   </div>
   <div class="card">
     <h2>이동 신청 관리 <span class="hint" id="mvSum" style="font-weight:400"></span></h2>
@@ -141,12 +152,22 @@ async function tryLogin(k){
 $('alogin').addEventListener('click', async ()=>{ const k=$('akey').value.trim(); if(!k) return; $('amsg').textContent='확인 중…'; if(!(await tryLogin(k))) $('amsg').textContent='관리자 키가 맞지 않아요.'; });
 $('akey').addEventListener('keydown', e=>{ if(e.key==='Enter') $('alogin').click(); });
 $('logout').addEventListener('click', ()=>{ LS.del('ally-admin-key'); location.reload(); });
+$('akShow').addEventListener('click', ()=>{ $('akBox').hidden=!$('akBox').hidden; });
+$('akSave').addEventListener('click', async ()=>{
+  const n1=$('ak1').value.trim(), n2=$('ak2').value.trim(), m=$('akMsg');
+  if(n1.length<6 || n1.length>40 || /\s/.test(n1)){ m.textContent='띄어쓰기 없이 6~40자로 정해 주세요'; m.style.color='var(--no)'; return; }
+  if(n1!==n2){ m.textContent='두 번 넣은 키가 달라요'; m.style.color='var(--no)'; return; }
+  try{ await adminBatch(bt=>bt.set(db.collection('allyAdminKey').doc('main'), {pw:n1, at:FV.serverTimestamp()}));
+    KEY=n1; LS.set('ally-admin-key', n1); $('ak1').value=''; $('ak2').value=''; m.textContent='관리자 키를 바꿨어요 ✓ 새 키를 잊지 않게 적어 두세요'; m.style.color='var(--ok)'; toast('관리자 키를 바꿨어요'); }
+  catch(err){ console.warn(err); m.textContent='바꾸지 못했어요 · 최신 firestore.rules를 배포했는지 확인해 주세요'; m.style.color='var(--no)'; }
+});
 if(KEY) tryLogin(KEY).then(ok=>{ if(!ok) $('amsg').textContent='저장된 관리자 키가 맞지 않아요. 다시 넣어 주세요.'; });
 
 let started=false;
 function start(){ if(started) return; started=true;
   G.forEach(g=> db.collection('allyRoster').doc(g.id).onSnapshot(s=>{ ROSTER[g.id]=s.exists?s.data():null; renderRost(); }));
   db.collection('allyMove').onSnapshot(s=>{ MOVES=s.docs.map(d=>Object.assign({id:d.id},d.data())); renderMoves(); });
+  db.collection('allyFinal').doc('main').onSnapshot(s=>{ FINAL=s.exists?s.data():null; renderFin(); });
   renderKeys();
   db.collection('allyCfg').doc('main').onSnapshot(s=>{ const d=s.exists?s.data():{}; CFGA={session:d.session!=null?d.session:10, cap:d.cap!=null?d.cap:50};
     $('sessMin').value=CFGA.session; $('sessNow').textContent = `지금 설정: ${CFGA.session?CFGA.session+'분':'매번 입력'}${d.session!=null?'':' (기본값)'}`; markPre(CFGA.session);
@@ -283,6 +304,36 @@ $('tdDel').addEventListener('click', async e=>{
     m.textContent='지웠어요 ✓'; toast('테스트 데이터를 지웠어요');
   }catch(err){ console.warn(err); m.textContent='지우지 못했어요'; }
   b.disabled=false; b.dataset.arm=''; b.textContent='테스트 데이터 지우기';
+});
+/* ---- 이동 확정 관리 ---- */
+let FINAL=null;
+function renderFin(){
+  $('finState').innerHTML = !FINAL ? '아직 확정 전이에요 (신청 받는 중)'
+    : `<b>${FINAL.closed?'🔒 확정됨':'열림'}</b> · ${fmtT(FINAL.at)} · ${esc(FINAL.by||'')} · 이동 ${(FINAL.moves||[]).length}명 · ${FINAL.applied?'<b style="color:var(--ok)">명단 반영 완료</b>':'명단 반영 전'}`;
+  $('finApply').disabled = !FINAL || !FINAL.closed || !!FINAL.applied; $('finReopen').disabled = !FINAL;
+}
+const arm = (b, txt, orig) => { if(b.dataset.arm==='1') return true; b.dataset.arm='1'; b.textContent=txt; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=''; b.textContent=orig; } },4000); return false; };
+$('finApply').addEventListener('click', async e=>{ const b=e.currentTarget; if(!FINAL) return;
+  if(!arm(b,'세 문파 명단이 바뀌어요 · 한 번 더','명단에 반영')) return;
+  try{ await adminBatch(bt=>{
+      G.forEach(g=>{ const nm=(FINAL.names||{})[g.id]||[], old=new Set(((ROSTER[g.id]||{}).staff)||[]);
+        bt.set(db.collection('allyRoster').doc(g.id), {names:nm, staff:nm.filter(n=>old.has(n)), updated:FV.serverTimestamp(), by:'관리자(이동 확정 반영)'}); });
+      MOVES.filter(x=>x.status==='ok').forEach(x=>bt.update(db.collection('allyMove').doc(x.id), {status:'done', updated:FV.serverTimestamp(), by:'연합 관리자'}));
+      bt.set(db.collection('allyFinal').doc('main'), Object.assign({}, FINAL, {applied:true, at:FV.serverTimestamp()}));
+    }); toast('명단에 반영했어요'); }
+  catch(err){ console.warn(err); toast('반영하지 못했어요 · 규칙 배포를 확인해 주세요'); }
+  b.dataset.arm=''; b.textContent='명단에 반영';
+});
+$('finReopen').addEventListener('click', async e=>{ const b=e.currentTarget;
+  if(!arm(b,'확정을 풀고 다시 신청을 받아요 · 한 번 더','확정 취소 (다시 열기)')) return;
+  try{ await adminBatch(bt=>bt.delete(db.collection('allyFinal').doc('main'))); toast('확정을 취소했어요 · 다시 신청을 받아요'); }catch(err){ toast('취소하지 못했어요'); }
+  b.dataset.arm=''; b.textContent='확정 취소 (다시 열기)';
+});
+$('finNew').addEventListener('click', async e=>{ const b=e.currentTarget;
+  if(!arm(b,'신청이 모두 지워져요 · 한 번 더','새 이동 신청 시작 (전부 비우기)')) return;
+  try{ await adminBatch(bt=>{ bt.delete(db.collection('allyFinal').doc('main')); MOVES.forEach(x=>bt.delete(db.collection('allyMove').doc(x.id))); }); toast('새 이동 신청을 받을 준비가 됐어요'); }
+  catch(err){ toast('비우지 못했어요'); }
+  b.dataset.arm=''; b.textContent='새 이동 신청 시작 (전부 비우기)';
 });
 $('mv').addEventListener('change', async e=>{ const i=e.target.closest('[data-note]'); if(!i) return;
   try{ await adminBatch(bt=>bt.update(db.collection('allyMove').doc(i.dataset.note), {note:i.value.trim().slice(0,60), updated:FV.serverTimestamp()})); toast('메모를 저장했어요'); }catch(err){ toast('저장하지 못했어요'); }

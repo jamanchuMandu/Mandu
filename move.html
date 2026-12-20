@@ -56,6 +56,31 @@ section.view{display:none}section.view.on{display:block}
 .caps ul{margin:4px 0 0;padding:0;list-style:none;font-size:12px;color:var(--mut)}
 .caps li b{color:var(--ink)}
 .lh{font-size:15px;margin:18px 0 6px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;margin-bottom:14px;border-top:5px solid var(--gc)}
+.q h3{margin:0 0 2px;font-size:17px;color:var(--gc)}
+.q .qs{font-size:13px;color:var(--mut);margin-bottom:6px}
+.byc{display:table;margin-top:3px;font-size:11px;font-weight:700;line-height:1.4;border-radius:99px;padding:1px 8px;background:var(--gb,var(--soft));color:var(--gc,var(--mut));white-space:nowrap}
+.finbox{margin-top:12px;border-radius:16px;padding:12px 14px;background:var(--soft);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.finbox p{margin:0;flex:1 1 260px;font-size:13px;color:var(--mut)}
+.btn.fin{background:var(--ink);color:var(--card)}
+.closedbar{margin-top:12px;border-radius:14px;padding:10px 14px;background:var(--ok2);color:var(--ok);font-weight:700;font-size:14px}
+.fhead{border-radius:20px;padding:18px 20px;margin-bottom:14px;color:#fff;background:linear-gradient(120deg,var(--g1),var(--g2) 55%,var(--g3))}
+.fhead h2{margin:0;font-size:22px}.fhead p{margin:4px 0 0;opacity:.9;font-size:14px}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.fgrid>div{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--gc);border-radius:18px;padding:14px}
+.fgrid b{color:var(--gc);font-size:16px}
+.fgrid .cnt{font-size:26px;font-weight:900;line-height:1.2;margin:4px 0}
+.fgrid .cnt small{font-size:14px;color:var(--mut);font-weight:700}
+.fgrid .io{font-size:13px;color:var(--mut)}
+.fgrid .io span{display:inline-block;margin-right:8px}
+.fgrid details{margin-top:8px;font-size:13px}.fgrid summary{cursor:pointer;color:var(--mut)}
+.fn{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.fn span{background:var(--soft);border-radius:99px;padding:2px 9px;font-size:12px}
+.fn span.new{background:var(--gb);color:var(--gc);font-weight:700}
+.fn span.st{outline:1px solid var(--go)}
+.preview{border:2px dashed var(--wait);border-radius:16px;padding:10px 14px;background:var(--wait2);color:var(--wait);font-weight:700;font-size:14px;margin-bottom:14px}
+@media (max-width:640px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+.q .mine{font-size:12px;font-weight:700;color:var(--ok);margin-left:6px}
 .scroll{overflow-x:auto}
 table.lt{width:100%;border-collapse:collapse;font-size:14px}
 .lt th,.lt td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
@@ -142,7 +167,8 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--a);outline-offse
 <nav><div class="tabs" role="tablist">
   <button role="tab" id="t-reg" aria-selected="false" data-v="reg">① 문파원 등록<small>문주</small></button>
   <button role="tab" id="t-apply" aria-selected="true" data-v="apply">② 이동 신청</button>
-  <button role="tab" id="t-status" aria-selected="false" data-v="status">③ 이동 현황<small id="cntAll"></small></button>
+  <button role="tab" id="t-status" aria-selected="false" data-v="status">③ 신청 현황<small id="cntAll"></small></button>
+  <button role="tab" id="t-final" aria-selected="false" data-v="final">④ 최종 결과<small id="finBadge"></small></button>
 </div></nav>
 
 <!-- ① 문파원 등록 -->
@@ -154,15 +180,6 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--a);outline-offse
     <p class="msg" id="gateMsg" style="margin:8px 0 0;font-size:13px"></p>
   </div>
   <div id="regBody" hidden>
-  <div class="card">
-    <div class="row" style="align-items:center"><h2 style="flex:1 1 auto">신청 현황 <span class="hint" style="font-weight:400" id="ldWho"></span></h2><span class="hint" id="ldLeft" style="flex:0 0 auto"></span></div>
-    <p class="hint">문파 정원은 <b id="capTxt">50</b>명이에요. 자리가 모자라면 <b>① 운영진</b> → <b>② 전투력</b> 높은 순으로 먼저 자리를 드려요. 승인·반려는 들어오는 문파의 문주·운영진이 해요.</p>
-    <div class="caps" id="capSum"></div>
-    <h3 class="lh">🔽 우리 문파로 오고 싶은 사람 <span class="hint" id="inSum"></span></h3>
-    <div class="scroll"><table class="lt"><thead><tr><th>순위</th><th>닉네임</th><th>전투력</th><th>지금 문파</th><th>신청</th><th>자리</th><th>상태</th><th></th></tr></thead><tbody id="inList"></tbody></table></div>
-    <h3 class="lh">🔼 우리 문파에서 나가고 싶은 사람 <span class="hint" id="outSum"></span></h3>
-    <div class="scroll"><table class="lt"><thead><tr><th>닉네임</th><th>전투력</th><th>가고 싶은 문파</th><th>신청</th><th>그 문파 자리</th><th>상태</th></tr></thead><tbody id="outList"></tbody></table></div>
-  </div>
   <div class="card">
     <h2>문파원 명단</h2>
     <p class="hint">문주님이 명단을 올리면 그 문파원들이 이동 신청을 할 수 있어요.</p>
@@ -194,6 +211,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--a);outline-offse
 <!-- ② 이동 신청 -->
 <section class="view on" id="v-apply">
   <div id="fileWarn" class="card" hidden style="border:2px solid var(--wait);background:var(--wait2)"><b>⚠️ PC 파일로 열려 있어요</b><p class="hint" style="margin-top:4px">명단 보기·문주 기능은 되지만, <b>이동 신청</b>은 인터넷 주소(예: jamanchumandu.github.io/Mandu/move.html)로 열어야 돼요. 서버가 PC 파일에서는 로그인을 허락하지 않아서예요.</p></div>
+  <div id="closedWarn" class="card" hidden style="border:2px solid var(--ok);background:var(--ok2)"><b>🔒 이번 문파 이동은 확정됐어요</b><p class="hint" style="margin-top:4px">지금은 새로 신청할 수 없어요. 결과는 <a href="#final">④ 최종 결과</a>에서 볼 수 있어요.</p></div>
   <div id="myCard"></div>
   <div class="card" id="applyCard">
     <h2>문파 이동 신청</h2>
@@ -214,12 +232,23 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--a);outline-offse
   </div>
 </section>
 
-<!-- ③ 이동 현황 -->
+<!-- ③ 신청 현황 (연합 전체 공개) -->
 <section class="view" id="v-status">
-  <div class="sum" id="sum"></div>
+  <div class="card">
+    <div class="row" style="align-items:center"><h2 style="flex:1 1 auto">연합 신청 현황</h2><span class="hint" id="ldLeft" style="flex:0 0 auto"></span></div>
+    <p class="hint">세 문파 모두 같은 화면을 보고, 승인·반려는 세 문파 문주·운영진 누구나 할 수 있어요. 문파 정원은 <b id="capTxt">50</b>명이고, 자리가 모자라면 <b>① 운영진</b> → <b>② 전투력</b> 높은 순 → <b>③ 먼저 신청한 순</b>으로 자리를 드려요.</p>
+    <p class="hint" id="ldWho" style="margin-top:4px"></p>
+    <div id="finArea"></div>
+    <div class="caps" id="capSum"></div>
+  </div>
   <div class="filt" id="filt"></div>
   <input type="search" id="stQ" placeholder="닉네임 검색" aria-label="닉네임 검색" style="margin-bottom:12px">
-  <div class="mcards" id="cards"></div>
+  <div id="queues"></div>
+</section>
+
+<!-- ④ 최종 결과 -->
+<section class="view" id="v-final">
+  <div id="finView"></div>
 </section>
 
 <p class="admin-link"><a href="move-admin.html">연합 관리자 페이지</a></p>
@@ -256,8 +285,8 @@ const fmtT = ts => { if(!ts||!ts.toDate) return ''; const d=ts.toDate(); return 
 $('gchips').innerHTML = G.map(g=>`<span class="gchip" style="${gs(g.id)}"><i></i>${g.id}</span>`).join('');
 
 /* ---------- 탭 ---------- */
-function show(v){ if(!['reg','apply','status'].includes(v)) v='apply';
-  try{ if(v!=='reg' && REGPW && !sessMin()) lockReg(); }catch(e){}
+function show(v){ if(!['reg','apply','status','final'].includes(v)) v='apply';
+  
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected', String(b.dataset.v===v)));
   document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on', s.id==='v-'+v)); }
 document.querySelector('.tabs').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; location.hash=b.dataset.v; show(b.dataset.v); });
@@ -265,7 +294,7 @@ addEventListener('hashchange', ()=>show(location.hash.slice(1)));
 show(location.hash.slice(1));
 
 /* ---------- Firebase ---------- */
-let AUTH_ERR = '', db = null, uid = null, ROSTER = {}, MOVES = [];
+let FINAL = null, AUTH_ERR = '', db = null, uid = null, ROSTER = {}, MOVES = [];
 const CFG_OK = !!(FIREBASE_CONFIG.projectId || window.__ALLY_TEST);
 if(CFG_OK){ firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore(); }
 let ready;
@@ -277,7 +306,8 @@ db.collection('allyCfg').doc('main').onSnapshot(s=>{ CFG = Object.assign({sessio
   else if(t && t.until>Date.now() && !REGPW){ REGPW=t.pw; REG.g=t.g; $('regGate').hidden=true; $('regBody').hidden=false; renderRoster(); sessTick(); }
 }, e=>console.warn(e));
 G.forEach(g=> db.collection('allyRoster').doc(g.id).onSnapshot(s=>{ ROSTER[g.id] = s.exists ? (s.data()||{}) : null; renderRoster(); renderApply(); renderLead(); }, e=>console.warn(e)));
-db.collection('allyMove').onSnapshot(s=>{ MOVES = s.docs.map(d=>Object.assign({id:d.id}, d.data())); renderCards(); renderMy(); renderApply(); renderLead(); }, e=>console.warn(e));
+db.collection('allyFinal').doc('main').onSnapshot(s=>{ FINAL = s.exists ? s.data() : null; renderQueues(); renderApply(); renderFinal(); }, e=>console.warn(e));
+db.collection('allyMove').onSnapshot(s=>{ MOVES = s.docs.map(d=>Object.assign({id:d.id}, d.data())); renderCards(); renderMy(); renderApply(); renderLead(); renderFinal(); }, e=>console.warn(e));
 }
 const staffOf = g => new Set((ROSTER[g] && Array.isArray(ROSTER[g].staff)) ? ROSTER[g].staff : []);
 const namesOf = g => (ROSTER[g] && Array.isArray(ROSTER[g].names)) ? ROSTER[g].names : [];
@@ -302,7 +332,7 @@ function sessTick(){ clearInterval(sessTimer); const s=LS.get(SKEY,null);
     $('regLeft').textContent=`⏱ ${Math.floor(left/60000)}:${String(Math.floor(left%60000/1000)).padStart(2,'0')} 남음`; $('ldLeft').textContent=$('regLeft').textContent; };
   upd(); sessTimer=setInterval(upd,1000); }
 function gateText(){ $('gateSess').textContent = sessMin() ? ` 한 번 들어오면 ${sessMin()}분 동안은 다시 넣지 않아도 돼요.` : ' 비밀번호는 저장하지 않아서 들어올 때마다 넣어야 해요.'; }
-function lockReg(){ REGPW=''; try{ localStorage.removeItem(SKEY); }catch(e){} clearInterval(sessTimer); $('regLeft').textContent=''; REG={g:null, names:[], staff:new Set()}; $('regBody').hidden=true; $('regGate').hidden=false; $('gatePw').value=''; $('gateMsg').textContent='';
+function lockReg(){ setTimeout(()=>{ try{ renderQueues(); }catch(e){} },0); REGPW=''; try{ localStorage.removeItem(SKEY); }catch(e){} clearInterval(sessTimer); $('regLeft').textContent=''; REG={g:null, names:[], staff:new Set()}; $('regBody').hidden=true; $('regGate').hidden=false; $('gatePw').value=''; $('gateMsg').textContent='';
   $('regText').value=''; $('regPreview').hidden=true; $('regParseMsg').textContent=''; $('regMsg').textContent=''; renderRoster(); }
 async function unlockReg(){
   const pw=$('gatePw').value.trim(), m=$('gateMsg'); if(!pw){ m.textContent='비밀번호를 넣어 주세요'; m.className='msg err'; return; }
@@ -384,38 +414,61 @@ function seatPlan(g){
   inc.forEach(x=>{ if(x.status==='ok'){ seat[x.id]='ok'; return; } seat[x.id] = i < f0 ? 'y' : i < f0 + waitOut ? 'm' : 'n'; i++; });
   return {cur, inc, out, okIn, okOut, waitOut, free, seat, after: cur + okIn - okOut};
 }
-function renderLead(){
-  if(!REG.g || $('regBody').hidden) return;
-  const me = REG.g, cap = capOf();
-  $('ldWho').textContent = `· ${me} 문주·운영진`; $('capTxt').textContent = cap;
+let QF='all';
+// 처리 이력: 어느 문파(또는 관리자)가 승인·반려했는지 작은 표시
+function byChip(x){
+  if(!x.by || x.status==='wait') return '';
+  const g = G.find(k=>String(x.by).startsWith(k.id)), act = {ok:'승인', no:'반려', done:'이동 완료'}[x.status]||'';
+  const who = g ? g.id : (String(x.by).includes('관리자') ? '연합 관리자' : String(x.by));
+  const t = x.updated ? ' · '+fmtT(x.updated) : '';
+  return `<div class="byc" style="${g?gs(g.id):''}">${x.status==='no'?'✕':'✓'} ${esc(who)} ${act}${t}</div>`;
+}
+const ro = g => g + (g==='비뢰검' ? '으로' : '로');   // 비뢰도로 · 비뢰검으로 · 비호로
+function renderLead(){ renderQueues(); }
+const isClosed = () => !!(FINAL && FINAL.closed);
+function renderQueues(){
+  const cap = capOf(), me = REGPW ? REG.g : null;
+  const wait = MOVES.filter(x=>x.status==='wait').length, ok = MOVES.filter(x=>x.status==='ok').length;
+  $('finArea').innerHTML = isClosed()
+    ? `<div class="closedbar">🔒 이동이 확정됐어요 · ${esc(FINAL.by||'')} · ${fmtT(FINAL.at)} · 결과는 <a href="#final">④ 최종 결과</a></div>`
+    : me ? `<div class="finbox"><p>신청을 다 정리했으면 <b>이동 확정</b>을 눌러 주세요. 승인된 <b>${ok}</b>명이 최종 결과로 확정되고, 새 신청과 승인·반려가 멈춰요.${wait?` <span style="color:var(--no)">아직 대기 ${wait}건이 남아 있어요 (확정하면 이번 이동에서 빠져요).</span>`:''}</p><button class="btn fin" id="finBtn">✅ 이동 확정</button></div>` : '';
+  $('capTxt').textContent = cap;
+  $('ldWho').innerHTML = me ? `🔓 <b>${me}</b> 문주·운영진으로 들어와 있어요 · 세 문파 신청 모두 승인·반려할 수 있어요 (처리한 문파가 기록돼요)` : '문주·운영진은 ① 문파원 등록에서 비밀번호로 들어오면 여기서 신청을 승인·반려할 수 있어요.';
   $('capSum').innerHTML = G.map(g=>{ const p=seatPlan(g.id), wIn=p.inc.filter(x=>x.status==='wait').length, pct=Math.min(100,p.after/cap*100);
     return `<div class="${g.id===me?'me':''}" style="${gs(g.id)}"><b>${g.id}${g.id===me?' · 우리 문파':''}</b>
       <div class="big">${p.free>0?p.free:0}<small style="font-size:13px;font-weight:700"> 자리 남음</small></div>
       <div class="bar"><i class="${p.after>cap?'over':''}" style="width:${pct}%"></i></div>
       <ul><li>지금 <b>${p.cur}</b>명 / 정원 ${cap}명</li><li>들어오기 승인 <b>${p.okIn}</b> · 나가기 승인 <b>${p.okOut}</b></li><li>들어오고 싶은 대기 <b>${wIn}</b>명${wIn>Math.max(0,p.free)?` · <span style="color:var(--no)">${wIn-Math.max(0,p.free)}명은 자리 부족</span>`:''}</li></ul></div>`; }).join('');
-  const p = seatPlan(me), seatTxt = {ok:['자리 확정','y'], y:['자리 있음','y'], m:['나가는 사람 생기면','m'], n:['자리 부족','n']};
-  const stTxt = {wait:'대기 중', ok:'승인', no:'반려', done:'이동 완료'};
-  let rank=0, cutDone=false;
-  $('inSum').textContent = `· ${p.inc.length}명 · 빈자리 ${Math.max(0,p.free)}${p.waitOut?` (나가고 싶은 대기 ${p.waitOut}명이 승인되면 +${p.waitOut})`:''}`;
-  $('inList').innerHTML = p.inc.length ? p.inc.map(x=>{ rank++; const st=seatTxt[p.seat[x.id]]||seatTxt.n;
-      const cut = !cutDone && x.status==='wait' && (p.seat[x.id]==='m'||p.seat[x.id]==='n') ? (cutDone=true, `<tr class="cutline"><td colspan="8">✂ 여기부터는 지금 정원으로는 자리가 없어요</td></tr>`) : '';
-      return cut+`<tr><td>${rank}</td><td><b>${esc(x.name)}</b>${isStaff(x)?'<span class="tag-staff">운영진</span>':''}${x.memo?`<div class="hint">💬 ${esc(x.memo)}</div>`:''}</td>
-        <td class="num">${x.power?fmtN(x.power):'-'}</td><td><span style="color:${GC[x.from]?GC[x.from].c:'inherit'};font-weight:700">${esc(x.from)}</span></td><td class="hint">${fmtT(x.created)}</td>
-        <td><span class="seat ${st[1]}">${st[0]}</span></td><td>${stTxt[x.status]||''}${x.by?`<div class="hint">${esc(x.by)}</div>`:''}</td>
-        <td><div class="acts">${x.status==='wait'?`<button class="y" data-ld="ok" data-id="${esc(x.id)}">승인</button><button class="n" data-ld="no" data-id="${esc(x.id)}">반려</button>`:`<button data-ld="wait" data-id="${esc(x.id)}">대기로</button>`}</div></td></tr>`; }).join('')
-    : '<tr><td colspan="8" class="hint" style="text-align:center;padding:16px">아직 들어오고 싶은 신청이 없어요</td></tr>';
-  const outs = p.out.slice().sort(prio);
-  $('outSum').textContent = `· ${outs.length}명`;
-  $('outList').innerHTML = outs.length ? outs.map(x=>{ const tp=seatPlan(x.to), st=seatTxt[tp.seat[x.id]]||seatTxt.n;
-      return `<tr><td><b>${esc(x.name)}</b>${isStaff(x)?'<span class="tag-staff">운영진</span>':''}</td><td class="num">${x.power?fmtN(x.power):'-'}</td>
-        <td><span style="color:${GC[x.to]?GC[x.to].c:'inherit'};font-weight:700">${esc(x.to)}</span></td><td class="hint">${fmtT(x.created)}</td><td><span class="seat ${st[1]}">${st[0]}</span></td><td>${stTxt[x.status]||''}</td></tr>`; }).join('')
-    : '<tr><td colspan="6" class="hint" style="text-align:center;padding:16px">나가고 싶은 신청이 없어요</td></tr>';
+  const fl=[['all','전체']].concat(G.map(g=>[g.id, ro(g.id)+' 가는 신청']));
+  $('filt').innerHTML = fl.map(([k,l])=>`<button data-f="${k}" aria-pressed="${QF===k}">${l}</button>`).join('');
+  const q=$('stQ').value.trim(), seatTxt={ok:['자리 확정','y'], y:['자리 있음','y'], m:['나가는 사람 생기면','m'], n:['자리 부족','n']}, stTxt={wait:'대기 중', ok:'승인', no:'반려', done:'이동 완료'};
+  const mine = LS.get(MYKEY, []);
+  $('queues').innerHTML = G.filter(g=>QF==='all'||QF===g.id).map(g=>{
+    const p=seatPlan(g.id), can = !!me && !isClosed();
+    const done = MOVES.filter(x=>x.to===g.id && (x.status==='no'||x.status==='done')).sort(prio);
+    const rows = p.inc.concat(done).filter(x=>!q||x.name.includes(q));
+    let rank=0, cutDone=false;
+    const body = rows.length ? rows.map(x=>{ const act = x.status==='wait'||x.status==='ok'; if(act) rank++;
+        const st = act ? (seatTxt[p.seat[x.id]]||seatTxt.n) : null;
+        const cut = act && !cutDone && x.status==='wait' && (p.seat[x.id]==='m'||p.seat[x.id]==='n') ? (cutDone=true, `<tr class="cutline"><td colspan="${can?8:7}">✂ 여기부터는 지금 정원으로는 자리가 없어요</td></tr>`) : '';
+        const isMine = mine.includes(x.id) && x.owner===uid;
+        return cut+`<tr${act?'':' style="opacity:.55"'}><td>${act?rank:'-'}</td><td><b>${esc(x.name)}</b>${isStaff(x)?'<span class="tag-staff">운영진</span>':''}${isMine?'<span class="mine">내 신청</span>':''}${x.memo?`<div class="hint">💬 ${esc(x.memo)}</div>`:''}${x.note?`<div class="hint" style="color:var(--go)">📌 ${esc(x.note)}</div>`:''}</td>
+          <td class="num">${x.power?fmtN(x.power):'-'}</td><td><span style="color:${GC[x.from]?GC[x.from].c:'inherit'};font-weight:700">${esc(x.from)}</span></td><td class="hint">${fmtT(x.created)}</td>
+          <td>${st?`<span class="seat ${st[1]}">${st[0]}</span>`:''}</td><td>${stTxt[x.status]||''}${byChip(x)}</td>
+          ${can?`<td><div class="acts">${x.status==='wait'?`<button class="y" data-ld="ok" data-id="${esc(x.id)}">승인</button><button class="n" data-ld="no" data-id="${esc(x.id)}">반려</button>`:x.status==='done'?'':`<button data-ld="wait" data-id="${esc(x.id)}">대기로</button>`}</div></td>`:''}</tr>`; }).join('')
+      : `<tr><td colspan="${can?8:7}" class="hint" style="text-align:center;padding:16px">${q?'검색 결과가 없어요':'아직 신청이 없어요'}</td></tr>`;
+    const wIn=p.inc.filter(x=>x.status==='wait').length;
+    return `<section class="q" style="${gs(g.id)}"><h3>🔽 ${ro(g.id)} 가는 신청${me===g.id?'<span class="mine">우리 문파</span>':''}</h3>
+      <div class="qs">빈자리 ${Math.max(0,p.free)} · 대기 ${wIn}명${p.waitOut?` · ${g.id}에서 나가고 싶은 대기 ${p.waitOut}명이 승인되면 +${p.waitOut}`:''}</div>
+      <div class="scroll"><table class="lt"><thead><tr><th>순위</th><th>닉네임</th><th>전투력</th><th>지금 문파</th><th>신청</th><th>자리</th><th>상태</th>${can?'<th></th>':''}</tr></thead><tbody>${body}</tbody></table></div></section>`; }).join('');
 }
-$('inList').addEventListener('click', async e=>{
+$('filt').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; QF=b.dataset.f; renderQueues(); });
+$('stQ').addEventListener('input', renderQueues);
+$('queues').addEventListener('click', async e=>{
   const b=e.target.closest('[data-ld]'); if(!b) return; const x=MOVES.find(m=>m.id===b.dataset.id); if(!x) return;
-  const to=b.dataset.ld, p=seatPlan(REG.g);
+  if(!REGPW){ toast('① 문파원 등록에서 비밀번호로 먼저 들어와 주세요'); return; }
+  const to=b.dataset.ld, p=seatPlan(x.to);
   if(to==='ok' && p.seat[x.id]!=='y' && b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='정원 초과 · 한 번 더'; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=''; b.textContent='승인'; } },3500); return; }
-  if(!REGPW){ lockReg(); return; }
   try{ const bt=db.batch(), T=firebase.firestore.FieldValue.serverTimestamp();
     bt.set(db.collection('allyAuth').doc(REG.g), {pw:REGPW, at:T});
     bt.update(db.collection('allyMove').doc(x.id), {status:to, updated:T, by:`${REG.g} 문주·운영진`});
@@ -423,10 +476,56 @@ $('inList').addEventListener('click', async e=>{
   catch(err){ console.warn(err); toast(/permission/i.test(err.code||err.message||'')?'권한이 없어요. 비밀번호가 바뀌었으면 다시 들어와 주세요.':'바꾸지 못했어요'); }
 });
 
+/* ---------- 이동 확정 · ④ 최종 결과 ---------- */
+function computeFinal(){
+  const ok = MOVES.filter(x=>x.status==='ok'||x.status==='done').sort(prio);
+  const names = {}, counts = {};
+  G.forEach(g=>{ const before = namesOf(g.id);
+    const out = new Set(ok.filter(x=>x.from===g.id).map(x=>x.name)), inc = ok.filter(x=>x.to===g.id).map(x=>x.name);
+    const after = before.filter(n=>!out.has(n)).concat(inc.filter(n=>!before.includes(n)));
+    names[g.id] = after; counts[g.id] = {before:before.length, after:after.length, in:inc.length, out:out.size}; });
+  const row = x => ({name:x.name, from:x.from, to:x.to, power:+x.power||0, staff:isStaff(x), by:x.by||''});
+  return {moves: ok.map(row), rejected: MOVES.filter(x=>x.status==='no').sort(prio).map(row), pending: MOVES.filter(x=>x.status==='wait').sort(prio).map(row), counts, names};
+}
+document.addEventListener('click', async e=>{
+  const b = e.target.closest('#finBtn'); if(!b) return;
+  if(!REGPW){ toast('① 문파원 등록에서 비밀번호로 먼저 들어와 주세요'); return; }
+  const f = computeFinal(), over = G.filter(g=>f.counts[g.id].after > capOf()).map(g=>g.id);
+  if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent = over.length ? `⚠️ ${over.join('·')} 정원 초과 · 그래도 확정` : '정말 확정할까요? 한 번 더'; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=''; b.textContent='✅ 이동 확정'; } },4000); return; }
+  b.disabled = true;
+  try{ const bt=db.batch(), T=firebase.firestore.FieldValue.serverTimestamp();
+    bt.set(db.collection('allyAuth').doc(REG.g), {pw:REGPW, at:T});
+    bt.set(db.collection('allyFinal').doc('main'), Object.assign(f, {at:T, by:`${REG.g} 문주·운영진`, closed:true, applied:false}));
+    await bt.commit(); toast('이동을 확정했어요'); location.hash='final'; show('final'); }
+  catch(err){ console.warn(err); b.disabled=false; toast(/permission/i.test(err.code||err.message||'')?'확정하지 못했어요 · 서버 규칙 배포를 확인해 주세요':'확정하지 못했어요'); }
+});
+function renderFinal(){
+  const fin = FINAL && FINAL.closed, f = fin ? FINAL : computeFinal(), cap = capOf();
+  $('finBadge').textContent = fin ? '확정' : '';
+  const staffTag = x => x.staff ? '<span class="tag-staff">운영진</span>' : '';
+  const mvRows = list => list.length ? list.map((x,i)=>`<tr><td>${i+1}</td><td><b>${esc(x.name)}</b>${staffTag(x)}</td><td class="num">${x.power?fmtN(x.power):'-'}</td>
+      <td><span style="color:${GC[x.from]?GC[x.from].c:'inherit'};font-weight:700">${esc(x.from)}</span> → <span style="color:${GC[x.to]?GC[x.to].c:'inherit'};font-weight:700">${esc(x.to)}</span></td><td class="hint">${esc(x.by||'')}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="hint" style="text-align:center;padding:14px">없어요</td></tr>';
+  const newIn = g => new Set((f.moves||[]).filter(x=>x.to===g).map(x=>x.name));
+  $('finView').innerHTML = `
+    ${fin ? `<div class="fhead"><h2>🎉 문파 이동 최종 결과</h2><p>${fmtT(f.at)} · ${esc(f.by||'')} 확정 · 이동 ${f.moves.length}명${f.applied?' · 명단 반영 완료':''}</p></div>`
+          : `<div class="preview">👀 아직 확정 전이에요 · 지금 승인된 신청으로 계산한 <u>예상 결과</u>예요. 문주·운영진이 ③ 신청 현황에서 "이동 확정"을 누르면 고정돼요.</div>`}
+    <div class="fgrid">${G.map(g=>{ const c=(f.counts||{})[g.id]||{before:0,after:0,in:0,out:0}, nm=((f.names||{})[g.id]||[]), ni=newIn(g.id), sf=staffOf(g.id);
+      return `<div style="${gs(g.id)}"><b>${g.id}</b><div class="cnt">${c.before} → ${c.after}<small> / ${cap}명</small></div>
+        <div class="io"><span>🔽 들어옴 ${c.in}</span><span>🔼 나감 ${c.out}</span>${c.after>cap?'<span style="color:var(--no);font-weight:700">정원 초과</span>':''}</div>
+        <details><summary>확정 명단 ${nm.length}명 보기</summary><div class="fn">${nm.slice().sort((a,b)=>(ni.has(b)?1:0)-(ni.has(a)?1:0)).map(n=>`<span class="${ni.has(n)?'new':''}${sf.has(n)?' st':''}">${ni.has(n)?'🆕 ':''}${esc(n)}</span>`).join('')}</div></details></div>`; }).join('')}</div>
+    <div class="card"><h2>✅ 이동하는 사람 ${f.moves.length}명</h2>
+      <div class="scroll"><table class="lt"><thead><tr><th>#</th><th>닉네임</th><th>전투력</th><th>이동</th><th>승인</th></tr></thead><tbody>${mvRows(f.moves)}</tbody></table></div></div>
+    <div class="card"><h2 style="font-size:16px">이번에 이동하지 않는 신청 ${(f.rejected||[]).length + (f.pending||[]).length}건</h2>
+      <p class="hint">반려 ${(f.rejected||[]).length}건${(f.pending||[]).length?` · 확정할 때 대기 ${(f.pending||[]).length}건`:''}</p>
+      <div class="scroll"><table class="lt"><thead><tr><th>#</th><th>닉네임</th><th>전투력</th><th>신청</th><th>처리</th></tr></thead><tbody>${mvRows((f.rejected||[]).concat(f.pending||[]))}</tbody></table></div></div>`;
+}
+
 /* ---------- ② 이동 신청 ---------- */
 let AP = LS.get('ally-apply', {from:null, name:null, to:null});
 const MYKEY = 'ally-my-names';
 function renderApply(){
+  $('closedWarn').hidden = !isClosed(); $('applyCard').hidden = isClosed();
   const has = G.some(g=>namesOf(g.id).length);
   $('apFrom').innerHTML = G.map(g=>`<button style="${gs(g.id)}" data-g="${g.id}" aria-pressed="${AP.from===g.id}" ${namesOf(g.id).length?'':'disabled'}><b>${g.id}</b><span>${namesOf(g.id).length?`문파원 ${namesOf(g.id).length}명`:'명단 준비 중'}</span></button>`).join('');
   $('apTo').innerHTML = G.map(g=>`<button style="${gs(g.id)}" data-g="${g.id}" aria-pressed="${AP.to===g.id}" ${!AP.from||g.id===AP.from?'disabled':''}><b>${g.id}</b><span>${g.id===AP.from?'지금 문파':'여기로 이동'}</span></button>`).join('');
@@ -486,7 +585,7 @@ function card(x, opt){
     <div class="mv"><span style="background:${f.b};color:${f.c}">${esc(x.from)}</span><em aria-hidden="true">→</em><span style="background:${t.b};color:${t.c}">${esc(x.to)}</span></div>
     <div class="meta">${x.power?`<span>전투력 ${fmtN(x.power)}</span>`:''}<span>신청 ${fmtT(x.created)}</span>${x.updated?`<span>처리 ${fmtT(x.updated)}</span>`:''}</div>
     ${x.memo?`<div class="memo">💬 ${esc(x.memo)}</div>`:''}
-    ${x.note?`<div class="note">📌 관리자: ${esc(x.note)}</div>`:''}
+    ${x.note?`<div class="note">📌 관리자: ${esc(x.note)}</div>`:''}${byChip(x)}
     ${canCancel?`<div class="act"><button class="btn" data-cancel="${esc(x.id)}">신청 취소</button></div>`:''}
   </article>`;
 }
@@ -501,23 +600,9 @@ document.addEventListener('click', async e=>{
 });
 
 /* ---------- ③ 이동 현황 ---------- */
-let FILT = 'all';
-function renderCards(){
-  const c = k => MOVES.filter(x=>x.status===k).length;
-  $('cntAll').textContent = MOVES.length ? `${MOVES.length}` : '';
-  $('sum').innerHTML = [['wait','대기 중'],['ok','승인'],['done','이동 완료'],['no','반려']].map(([k,l])=>`<div><b class="${ST[k][1]}" style="background:none">${c(k)}</b><span>${l}</span></div>`).join('');
-  const fl = [['all','전체'],['wait','대기 중'],['ok','승인'],['done','이동 완료'],['no','반려']].concat(G.map(g=>['g:'+g.id, g.id+' 관련']));
-  $('filt').innerHTML = fl.map(([k,l])=>`<button data-f="${k}" aria-pressed="${FILT===k}">${l}</button>`).join('');
-  const q = $('stQ').value.trim(), mine = LS.get(MYKEY, []);
-  const order = {wait:0, ok:1, done:2, no:3};
-  const list = MOVES.filter(x=> (FILT==='all' || x.status===FILT || (FILT.startsWith('g:') && (x.from===FILT.slice(2)||x.to===FILT.slice(2)))) && (!q || x.name.includes(q)))
-    .sort((a,b)=>(order[a.status]??9)-(order[b.status]??9) || ((b.created&&b.created.seconds)||0)-((a.created&&a.created.seconds)||0));
-  $('cards').innerHTML = list.length ? list.map(x=>card(x,{hl:mine.includes(x.id)&&x.owner===uid})).join('') : '<div class="empty" style="grid-column:1/-1">아직 이동 신청이 없어요</div>';
-}
-$('filt').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; FILT=b.dataset.f; renderCards(); });
-$('stQ').addEventListener('input', renderCards);
+function renderCards(){ $('cntAll').textContent = MOVES.length ? `${MOVES.length}` : ''; renderQueues(); }
 if(location.protocol==='file:') $('fileWarn').hidden=false;
-gateText(); renderRoster(); renderApply(); renderCards(); if(CFG_OK) startFB(); else setTimeout(()=>toast('Firebase 설정(FIREBASE_CONFIG)을 아직 안 넣었어요'),300);
+gateText(); renderRoster(); renderApply(); renderCards(); renderFinal(); if(CFG_OK) startFB(); else setTimeout(()=>toast('Firebase 설정(FIREBASE_CONFIG)을 아직 안 넣었어요'),300);
 </script>
 </body>
 </html>
