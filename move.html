@@ -408,7 +408,9 @@ const prio = (a,b) => (isStaff(b)?1:0)-(isStaff(a)?1:0) || (+b.power||0)-(+a.pow
 function seatPlan(g){
   const cur = namesOf(g).length, act = x => x.status==='wait'||x.status==='ok';
   const inc = MOVES.filter(x=>x.to===g && act(x)).sort(prio), out = MOVES.filter(x=>x.from===g && act(x));
-  const okIn = inc.filter(x=>x.status==='ok').length, okOut = out.filter(x=>x.status==='ok').length, waitOut = out.filter(x=>x.status==='wait').length;
+  // 나가는 사람은 지금 명단에 있는 사람만 셈 (명단에 없는 사람이 나간다고 자리가 늘지 않게)
+  const inRoster = x => namesOf(g).includes(x.name);
+  const okIn = inc.filter(x=>x.status==='ok').length, okOut = out.filter(x=>x.status==='ok' && inRoster(x)).length, waitOut = out.filter(x=>x.status==='wait' && inRoster(x)).length;
   const free = capOf() - cur + okOut - okIn;
   const seat = {}, f0 = Math.max(0, free); let i = 0;
   inc.forEach(x=>{ if(x.status==='ok'){ seat[x.id]='ok'; return; } seat[x.id] = i < f0 ? 'y' : i < f0 + waitOut ? 'm' : 'n'; i++; });
