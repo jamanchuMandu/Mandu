@@ -25,7 +25,7 @@ input,select,textarea{font:inherit;color:var(--ink);background:var(--card);borde
 .btn.pri{background:var(--a);color:#fff}.btn.sm{min-height:34px;padding:5px 12px;font-size:13px}
 .btn.danger{color:var(--no)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
 .keys>div{border-radius:16px;padding:14px;background:var(--gb);display:flex;flex-direction:column;gap:8px}
 .keys b{color:var(--gc);font-size:16px}
 .pw{font:700 20px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.08em;background:var(--card);border-radius:10px;padding:8px 10px;user-select:all;overflow-wrap:anywhere}
@@ -37,7 +37,7 @@ th{font-size:12px;color:var(--mut);font-weight:700}
 .scroll{overflow-x:auto}
 .badge{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap}
 .b-wait{background:var(--wait2);color:var(--wait)}.b-ok{background:var(--go2);color:var(--go)}.b-done{background:var(--ok2);color:var(--ok)}.b-no{background:var(--no2);color:var(--no)}
-.g{font-weight:700;color:var(--gc)}
+.g{font-weight:700;color:var(--gc);white-space:nowrap}
 .stb{display:flex;gap:4px;flex-wrap:wrap}
 .stb button{font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:99px;padding:4px 10px;min-height:32px;cursor:pointer}
 .stb button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
@@ -53,7 +53,7 @@ th{font-size:12px;color:var(--mut);font-weight:700}
 </head>
 <body>
 <div class="wrap">
-<header><h1>비뢰 연합 · 관리자</h1><a href="move.html">← 문파 이동 페이지</a></header>
+<header><h1>비뢰 연합 · 관리자</h1><a href="move.html">← 연합 페이지</a></header>
 
 <div class="card" id="login">
   <h2>관리자 확인</h2>
@@ -63,6 +63,18 @@ th{font-size:12px;color:var(--mut);font-weight:700}
 </div>
 
 <div id="main" hidden>
+  <div class="card">
+    <h2>📢 연합 공지</h2>
+    <p class="hint">문파 이동 페이지 첫 화면 맨 위에 보여요. 문파별 공지는 각 문주·운영진이 자기 비밀번호로 써요.</p>
+    <textarea id="naText" maxlength="2000" rows="5" style="width:100%;margin-top:8px;resize:vertical" placeholder="연합 전체에 알릴 내용"></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:6px"><span class="small" id="naT" style="margin-right:auto"></span><button class="btn sm pri" id="naSave">연합 공지 저장</button></div>
+  </div>
+  <div class="card">
+    <h2>문파 목록</h2>
+    <p class="hint">문파 이름과 색을 바꾸거나, 문파를 추가·삭제할 수 있어요. 이름을 바꿔도 명단·신청·비밀번호는 그대로 이어져요. 삭제는 명단과 신청이 없는 문파만 돼요.</p>
+    <div id="gList" style="display:grid;gap:8px;margin-top:10px"></div>
+    <div class="row" style="margin-top:10px"><input type="text" id="gNew" maxlength="12" placeholder="새 문파 이름" style="flex:1;min-width:140px"><button class="btn sm pri" id="gAdd">문파 추가</button><span class="small" id="gMsg"></span></div>
+  </div>
   <div class="card">
     <div class="row"><h2 style="margin-right:auto">문주 비밀번호</h2><button class="btn sm" id="akShow">관리자 키 바꾸기</button><button class="btn sm" id="logout">이 브라우저에서 관리자 키 지우기</button></div>
     <div id="akBox" hidden style="margin:10px 0;padding:12px 14px;border-radius:14px;background:var(--soft)">
@@ -97,7 +109,7 @@ th{font-size:12px;color:var(--mut);font-weight:700}
     <h2>🧪 테스트 데이터</h2>
     <p class="hint">직접 시험해 볼 수 있게 가상의 명단과 이동 신청을 넣어요. 이름 끝에 <b>_T</b>가 붙어서 진짜 문파원과 구분돼요. 다 보고 나면 "테스트 데이터 지우기"를 눌러 주세요.</p>
     <ul class="small" style="margin:8px 0 0;padding-left:18px">
-      <li>명단: 비뢰도 48명 · 비뢰검 44명 · 비호 38명 (문파마다 운영진 3~4명)</li>
+      <li>명단: 비뢰도 48명 · 비뢰검 44명 · 비호 38명 · 그 밖의 문파 30명 (문파마다 운영진 2~4명)</li>
       <li>이동 신청 20건: 비뢰도로 몰리는 상황 (빈자리 3개에 12명 대기 · 운영진 2명 포함), 일부는 승인·반려 상태</li>
       <li>⚠️ 지금 올라와 있는 명단은 테스트 명단으로 바뀌어요. 지울 때는 명단이 비워져요.</li>
     </ul>
@@ -124,8 +136,13 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "119494543447",
   appId: "1:119494543447:web:a22862f8fc4dbff3f2fb12"
 };
-const G = [{id:'비뢰도',c:'var(--g1)',b:'var(--g1b)'},{id:'비뢰검',c:'var(--g2)',b:'var(--g2b)'},{id:'비호',c:'var(--g3)',b:'var(--g3b)'}];
-const GC = Object.fromEntries(G.map(g=>[g.id,g]));
+const G_DEFAULT = [{id:'비뢰도',name:'비뢰도',color:'#3b82f6'},{id:'비뢰검',name:'비뢰검',color:'#8b5cf6'},{id:'비호',name:'비호',color:'#f08c2e'},{id:'피뢰도',name:'피뢰도',color:'#14b8a6'}];
+const PALETTE = ['#3b82f6','#8b5cf6','#f08c2e','#14b8a6','#ec4899','#22c55e','#ef4444','#6366f1','#eab308','#0ea5e9','#a855f7','#64748b'];
+let G = [], GC = {}, GRAW = [];
+function setGuilds(list){ GRAW = (Array.isArray(list)&&list.length?list:G_DEFAULT).map(g=>({id:g.id,name:g.name||g.id,color:g.color||'#5b7cfa'}));
+  G = GRAW.map(g=>({id:g.id, name:g.name, c:g.color, b:`color-mix(in srgb, ${g.color} 15%, var(--card))`})); GC = Object.fromEntries(G.map(g=>[g.id,g])); }
+setGuilds(null);
+const nm = id => (GC[id] && GC[id].name) || id || '';
 const ST = {wait:['대기 중','b-wait'], ok:['승인','b-ok'], done:['이동 완료','b-done'], no:['반려','b-no']};
 const $ = id => document.getElementById(id);
 const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -163,13 +180,20 @@ $('akSave').addEventListener('click', async ()=>{
 });
 if(KEY) tryLogin(KEY).then(ok=>{ if(!ok) $('amsg').textContent='저장된 관리자 키가 맞지 않아요. 다시 넣어 주세요.'; });
 
+let ROSTER_UNSUB = {};
+function subRosters(){
+  Object.keys(ROSTER_UNSUB).forEach(id=>{ if(!GC[id]){ ROSTER_UNSUB[id](); delete ROSTER_UNSUB[id]; delete ROSTER[id]; } });
+  G.forEach(g=>{ if(ROSTER_UNSUB[g.id]) return; ROSTER_UNSUB[g.id] = db.collection('allyRoster').doc(g.id).onSnapshot(s=>{ ROSTER[g.id]=s.exists?s.data():null; renderRost(); renderGuilds(); }); });
+}
 let started=false;
 function start(){ if(started) return; started=true;
-  G.forEach(g=> db.collection('allyRoster').doc(g.id).onSnapshot(s=>{ ROSTER[g.id]=s.exists?s.data():null; renderRost(); }));
+  subRosters();
   db.collection('allyMove').onSnapshot(s=>{ MOVES=s.docs.map(d=>Object.assign({id:d.id},d.data())); renderMoves(); });
   db.collection('allyFinal').doc('main').onSnapshot(s=>{ FINAL=s.exists?s.data():null; renderFin(); });
   renderKeys();
+  db.collection('allyNotice').doc('_ally').onSnapshot(s=>{ if(document.activeElement && document.activeElement.id==='naText') return; $('naText').value = s.exists ? (s.data().text||'') : ''; $('naT').textContent = s.exists && s.data().updated ? fmtT(s.data().updated)+' 저장' : ''; });
   db.collection('allyCfg').doc('main').onSnapshot(s=>{ const d=s.exists?s.data():{}; CFGA={session:d.session!=null?d.session:10, cap:d.cap!=null?d.cap:50};
+    setGuilds(d.guilds); subRosters(); renderGuilds(); renderKeys(); renderRost(); renderMoves();
     $('sessMin').value=CFGA.session; $('sessNow').textContent = `지금 설정: ${CFGA.session?CFGA.session+'분':'매번 입력'}${d.session!=null?'':' (기본값)'}`; markPre(CFGA.session);
     $('capN').value=CFGA.cap; $('capNow').textContent=`지금 정원: ${CFGA.cap}명${d.cap!=null?'':' (기본값)'}`; });
 }
@@ -178,14 +202,14 @@ document.getElementById('sessPre').addEventListener('click', e=>{ const b=e.targ
 document.getElementById('sessMin').addEventListener('input', e=>markPre(e.target.value));
 let CFGA={session:10, cap:50};
 document.getElementById('capSave').addEventListener('click', async ()=>{ const v=Math.max(1,Math.min(500,Math.floor(+$('capN').value||50)));
-  try{ await adminBatch(bt=>bt.set(db.collection('allyCfg').doc('main'), {session:CFGA.session, cap:v, updated:FV.serverTimestamp()})); toast(`문파 정원을 ${v}명으로 저장했어요`); }
+  try{ await adminBatch(bt=>bt.set(db.collection('allyCfg').doc('main'), {session:CFGA.session, cap:v, updated:FV.serverTimestamp()}, {merge:true})); toast(`문파 정원을 ${v}명으로 저장했어요`); }
   catch(err){ console.warn(err); toast('저장하지 못했어요 · 규칙 배포를 확인해 주세요'); } });
 document.getElementById('sessSave').addEventListener('click', async ()=>{ const v=Math.max(0,Math.min(1440,Math.floor(+$('sessMin').value||0)));
-  try{ await adminBatch(bt=>bt.set(db.collection('allyCfg').doc('main'), {session:v, cap:CFGA.cap, updated:FV.serverTimestamp()})); toast(`로그인 유지 시간을 ${v?v+'분':'매번 입력'}으로 저장했어요`); }
+  try{ await adminBatch(bt=>bt.set(db.collection('allyCfg').doc('main'), {session:v, cap:CFGA.cap, updated:FV.serverTimestamp()}, {merge:true})); toast(`로그인 유지 시간을 ${v?v+'분':'매번 입력'}으로 저장했어요`); }
   catch(err){ console.warn(err); toast('저장하지 못했어요 · 규칙 배포를 확인해 주세요'); } });
 const genPw = () => { const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const a=new Uint32Array(6); crypto.getRandomValues(a); return [...a].map(x=>ch[x%ch.length]).join(''); };
 function renderKeys(){
-  $('keys').innerHTML = G.map(g=>{ const p=PWS[g.id]; return `<div style="${gs(g.id)}"><b>${g.id}</b>
+  $('keys').innerHTML = G.map(g=>{ const p=PWS[g.id]; return `<div style="${gs(g.id)}"><b>${esc(g.name)}</b>
     <div class="pw${p?'':' none'}">${p?esc(p.pw):'아직 만들지 않았어요 (또는 다른 기기에서 만듦)'}</div>
     ${p?`<span class="small">${esc(p.at)} 만듦</span>`:''}
     <div class="row"><button class="btn sm pri" data-gen="${g.id}">${p?'자동으로 새로 만들기':'자동으로 만들기'}</button>${p?`<button class="btn sm" data-copy="${g.id}">문주에게 보낼 글 복사</button>`:''}</div>
@@ -193,7 +217,7 @@ function renderKeys(){
 }
 async function setPw(g, pw){
   try{ await adminBatch(bt=>bt.set(db.collection('allyKeys').doc(g), {pw, at:FV.serverTimestamp()}));
-    const d=new Date(); PWS[g]={pw, at:`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}; LS.set('ally-guild-pws',PWS); renderKeys(); toast(`${g} 비밀번호를 정했어요`); }
+    const d=new Date(); PWS[g]={pw, at:`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}; LS.set('ally-guild-pws',PWS); renderKeys(); toast(`${nm(g)} 비밀번호를 정했어요`); }
   catch(err){ console.warn(err); toast('정하지 못했어요 · 관리자 키나 규칙 배포를 확인해 주세요'); }
 }
 $('keys').addEventListener('click', async e=>{
@@ -208,13 +232,13 @@ $('keys').addEventListener('click', async e=>{
     await setPw(g, v);
   }
   if(b.dataset.copy){ const g=b.dataset.copy, url=new URL('move.html#reg', location.href).href;
-    const txt=`[비뢰 연합] ${g} 문주님, 문파원 명단 등록 부탁드려요.\n① ${url} 접속 → ① 문파원 등록\n② ${g} 고르고 게임 집계표 붙여넣기 → 닉네임 읽기\n③ 비밀번호 ${PWS[g].pw} 넣고 들어가서 명단 올리기`;
+    const txt=`[비뢰 연합] ${nm(g)} 문주님, 문파원 명단 등록 부탁드려요.\n① ${url} 접속 → ① 문파원 등록\n② 게임 집계표 붙여넣기 → 닉네임 읽기\n③ 비밀번호 ${PWS[g].pw} 넣고 들어가서 명단 올리기`;
     try{ await navigator.clipboard.writeText(txt); toast('복사했어요'); }catch(err){ prompt('복사해서 보내세요', txt); }
   }
 });
 function renderRost(){
   $('rost').innerHTML = G.map(g=>{ const r=ROSTER[g.id], n=(r&&r.names)||[], sf=new Set((r&&r.staff)||[]); const ord=n.slice().sort((x,y)=>(sf.has(y)?1:0)-(sf.has(x)?1:0));
-    return `<div style="${gs(g.id)}"><b>${g.id} · ${n.length}명</b><span class="small">${n.length?`운영진 ${n.filter(x=>sf.has(x)).length} · 문파원 ${n.filter(x=>!sf.has(x)).length} · `:''}${r&&r.updated?fmtT(r.updated)+' · '+esc(r.by||''):'명단 없음'}</span>
+    return `<div style="${gs(g.id)}"><b>${esc(g.name)} · ${n.length}명</b><span class="small">${n.length?`운영진 ${n.filter(x=>sf.has(x)).length} · 문파원 ${n.filter(x=>!sf.has(x)).length} · `:''}${r&&r.updated?fmtT(r.updated)+' · '+esc(r.by||''):'명단 없음'}</span>
     <div class="names">${ord.map(x=>`<span class="${sf.has(x)?'st':''}" title="${sf.has(x)?'운영진':'문파원'}">${esc(x)}</span>`).join('')}</div>${n.length?`<div class="row"><button class="btn sm danger" data-clear="${g.id}">명단 비우기</button></div>`:''}</div>`; }).join('');
 }
 $('rost').addEventListener('click', async e=>{ const b=e.target.closest('[data-clear]'); if(!b) return;
@@ -228,7 +252,7 @@ function renderMoves(){
   $('mv').innerHTML = list.length ? list.map(x=>`<tr>
     <td><b>${esc(x.name)}</b>${x.memo?`<div class="small">💬 ${esc(x.memo)}</div>`:''}</td>
  <td style="text-align:right">${x.power?(+x.power).toLocaleString('ko-KR'):'-'}</td>
-    <td><span class="g" style="${gs(x.from)}">${esc(x.from)}</span> → <span class="g" style="${gs(x.to)}">${esc(x.to)}</span></td>
+    <td><span class="g" style="${gs(x.from)}">${esc(nm(x.from))}</span> → <span class="g" style="${gs(x.to)}">${esc(nm(x.to))}</span></td>
     <td class="small">${fmtT(x.created)}${x.by?`<div>${esc(x.by)}</div>`:''}</td>
     <td><div class="stb">${Object.entries(ST).map(([k,v])=>`<button data-st="${k}" data-id="${esc(x.id)}" aria-pressed="${x.status===k}">${v[0]}</button>`).join('')}</div></td>
     <td><input class="note" data-note="${esc(x.id)}" maxlength="60" value="${esc(x.note||'')}" placeholder="예) 12/22 이동 예정"></td>
@@ -265,7 +289,9 @@ $('tdAdd').addEventListener('click', async e=>{
   if(real && b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='진짜 명단이 바뀌어요 · 한 번 더'; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=''; b.textContent='테스트 데이터 넣기'; } },4000); return; }
   b.disabled=true; m.textContent='넣는 중…';
   try{
+    if(!['비뢰도','비뢰검','비호'].every(id=>GC[id])){ m.textContent='테스트 데이터는 비뢰도·비뢰검·비호가 있어야 넣을 수 있어요'; b.disabled=false; return; }
     const R = {'비뢰도':tRoster('비뢰도',48,4), '비뢰검':tRoster('비뢰검',44,3), '비호':tRoster('비호',38,3)};
+    G.forEach(g=>{ if(!R[g.id]) R[g.id]=tRoster(g.id,30,2); });
     await adminBatch(bt=>G.forEach(g=>bt.set(db.collection('allyRoster').doc(g.id), {names:R[g.id].names, staff:R[g.id].staff, updated:FV.serverTimestamp(), by:'관리자(테스트)'})));
     const uid = firebase.auth().currentUser.uid;
     // [이름, 지금 문파, 옮길 문파, 전투력, 메모]
@@ -283,9 +309,9 @@ $('tdAdd').addEventListener('click', async e=>{
     await bt.commit();
     // 몇 건은 승인·반려 상태로
     await adminBatch(bx=>{
-      bx.update(db.collection('allyMove').doc(P[13][0]), {status:'ok', updated:FV.serverTimestamp(), by:'비호 문주·운영진'});
-      bx.update(db.collection('allyMove').doc(P[16][0]), {status:'ok', updated:FV.serverTimestamp(), by:'비뢰검 문주·운영진'});
-      bx.update(db.collection('allyMove').doc(P[12][0]), {status:'no', updated:FV.serverTimestamp(), by:'비뢰도 문주·운영진', note:'이번엔 자리가 없어요'});
+      bx.update(db.collection('allyMove').doc(P[13][0]), {status:'ok', updated:FV.serverTimestamp(), by:'비호 문주·운영진', byg:'비호'});
+      bx.update(db.collection('allyMove').doc(P[16][0]), {status:'ok', updated:FV.serverTimestamp(), by:'비뢰검 문주·운영진', byg:'비뢰검'});
+      bx.update(db.collection('allyMove').doc(P[12][0]), {status:'no', updated:FV.serverTimestamp(), by:'비뢰도 문주·운영진', byg:'비뢰도', note:'이번엔 자리가 없어요'});
     });
     m.textContent='넣었어요 ✓ 문파원 페이지에서 문파 비밀번호로 들어가 보세요'; toast('테스트 데이터를 넣었어요');
   }catch(err){ console.warn(err); m.textContent='넣지 못했어요 · 최신 firestore.rules를 배포했는지 확인해 주세요'; }
@@ -305,6 +331,43 @@ $('tdDel').addEventListener('click', async e=>{
   }catch(err){ console.warn(err); m.textContent='지우지 못했어요'; }
   b.disabled=false; b.dataset.arm=''; b.textContent='테스트 데이터 지우기';
 });
+/* ---- 연합 공지 ---- */
+$('naSave').addEventListener('click', async ()=>{ const t=$('naText').value.slice(0,2000);
+  try{ await adminBatch(bt=>bt.set(db.collection('allyNotice').doc('_ally'), {text:t, updated:FV.serverTimestamp(), by:'연합 관리자'})); toast('연합 공지를 저장했어요'); $('naText').blur(); }
+  catch(err){ console.warn(err); toast('저장하지 못했어요 · 최신 firestore.rules를 배포했는지 확인해 주세요'); } });
+
+/* ---- 문파 목록 (추가·이름 변경·색·삭제) ---- */
+function renderGuilds(){
+  $('gList').innerHTML = GRAW.map((g,i)=>{ const n=((ROSTER[g.id]||{}).names||[]).length, mv=MOVES.filter(x=>x.from===g.id||x.to===g.id).length;
+    return `<div class="row" style="background:color-mix(in srgb, ${g.color} 12%, var(--card));border-radius:12px;padding:8px 10px">
+      <input type="color" value="${g.color}" data-gc="${i}" aria-label="${esc(g.name)} 색" style="width:44px;min-height:36px;padding:2px">
+      <input type="text" value="${esc(g.name)}" data-gn="${i}" maxlength="12" aria-label="문파 이름" style="flex:1;min-width:120px;min-height:36px;font-weight:700">
+      <span class="small">명단 ${n}명 · 신청 ${mv}건${g.id!==g.name?` · 처음 이름 ${esc(g.id)}`:''}</span>
+      <button class="btn sm" data-gs="${i}">저장</button><button class="btn sm danger" data-gd="${i}" ${n||mv?'disabled title="명단이나 신청이 있으면 지울 수 없어요"':''}>삭제</button></div>`; }).join('');
+}
+async function saveGuilds(list, msg){
+  const clean = list.map(g=>({id:g.id, name:String(g.name).trim().slice(0,12)||g.id, color:g.color}));
+  try{ await adminBatch(bt=>bt.set(db.collection('allyCfg').doc('main'), {guilds:clean, ids:clean.map(g=>g.id), updated:FV.serverTimestamp()}, {merge:true})); toast(msg); return true; }
+  catch(err){ console.warn(err); toast('저장하지 못했어요 · 최신 firestore.rules를 배포했는지 확인해 주세요'); return false; }
+}
+$('gList').addEventListener('click', async e=>{ const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.gs!=null){ const i=+b.dataset.gs, list=GRAW.map(g=>Object.assign({},g));
+    const name=document.querySelector(`[data-gn="${i}"]`).value.trim(), color=document.querySelector(`[data-gc="${i}"]`).value;
+    if(!name) return toast('이름을 넣어 주세요');
+    if(list.some((g,j)=>j!==i && g.name===name)) return toast('같은 이름의 문파가 있어요');
+    list[i].name=name; list[i].color=color; await saveGuilds(list, `${name} 저장했어요`); }
+  if(b.dataset.gd!=null){ const i=+b.dataset.gd; if(GRAW.length<=2) return toast('문파는 최소 2개가 있어야 해요');
+    if(b.dataset.arm!=='1'){ b.dataset.arm='1'; b.textContent='한 번 더'; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=''; b.textContent='삭제'; } },3000); return; }
+    const list=GRAW.filter((g,j)=>j!==i); await saveGuilds(list, `${GRAW[i].name} 문파를 지웠어요`); }
+});
+$('gAdd').addEventListener('click', async ()=>{ const name=$('gNew').value.trim();
+  if(!name) return toast('새 문파 이름을 넣어 주세요');
+  if(GRAW.some(g=>g.name===name||g.id===name)) return toast('같은 이름의 문파가 있어요');
+  if(GRAW.length>=12) return toast('문파는 12개까지예요');
+  const used = new Set(GRAW.map(g=>g.color)), color = PALETTE.find(c=>!used.has(c)) || PALETTE[GRAW.length%PALETTE.length];
+  if(await saveGuilds(GRAW.concat([{id:name, name, color}]), `${name} 문파를 추가했어요 · 비밀번호를 만들어 주세요`)) $('gNew').value='';
+});
+
 /* ---- 이동 확정 관리 ---- */
 let FINAL=null;
 function renderFin(){
